@@ -1,0 +1,54 @@
+==========================================================================
+Запрос 5. Динамика частичной отгрузки по заказу №1
+==========================================================================
+
+Вопрос       : Как менялся остаток к отгрузке по каждой позиции заказа по мере того, как фиксировались партии?
+Что означает : total_shipped — нарастающий итог по партиям, remaining_quantity — что осталось к отгрузке. По позиции 001 остаток менялся 6 → 2; позиция 002 не отгружена вовсе.
+
+SQL
+--------------------------------------------------------------------------
+WITH shipment_history AS (
+    SELECT
+        ol.order_line_id,
+        ol.model_id,
+        ol.quantity                   AS ordered_quantity,
+        s.shipment_date,
+        s.shipment_number,
+        COALESCE(sl.quantity, 0)     AS shipped_quantity,
+        SUM(COALESCE(sl.quantity, 0)) OVER (
+            PARTITION BY ol.order_line_id
+            ORDER BY s.shipment_date, s.shipment_number
+            ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+        ) AS total_shipped
+    FROM mmm_production.order_line ol
+    LEFT JOIN mmm_production.shipment_line sl
+           ON sl.order_line_id = ol.order_line_id
+    LEFT JOIN mmm_production.shipment s
+           ON s.shipment_id = sl.shipment_id
+    WHERE ol.order_id = 1
+)
+SELECT
+    m.model_code,
+    m.model_name,
+    h.ordered_quantity,
+    h.shipment_date,
+    h.shipment_number,
+    h.shipped_quantity,
+    h.total_shipped,
+    h.ordered_quantity - h.total_shipped AS remaining_quantity
+FROM shipment_history h
+JOIN mmm_production.model m ON m.model_id = h.model_id
+ORDER BY h.order_line_id, h.shipment_date, h.shipment_number;
+
+Вывод
+--------------------------------------------------------------------------
+model_code | model_name                 | ordered_quantity | shipment_date | shipment_number | shipped_quantity | total_shipped | remaining_quantity
+-----------+----------------------------+------------------+---------------+-----------------+------------------+---------------+-------------------
+001        | Вездеход                   | 10               | 2024-03-13    | 1               | 4                | 4             | 6
+001        | Вездеход                   | 10               | 2024-03-13    | 2               | 4                | 8             | 2
+002        | Полноприводный внедорожник | 4                |               |                 | 0                | 0             | 4
+
+(3 строк)
+
+--------------------------------------------------------------------------
+Вывод снят из рабочей схемы команды на PostgreSQL 16.15 и зафиксирован при подготовке пояснительной записки. Схема в репозитории называется mmm_production — это переименование той же схемы, структура и данные не менялись. Примеры пересобираются командой `python tools/render_examples.py`.

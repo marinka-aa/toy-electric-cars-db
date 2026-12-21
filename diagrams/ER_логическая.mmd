@@ -1,0 +1,129 @@
+---
+config:
+  theme: base
+  themeVariables:
+    primaryColor: "#EAF1F8"
+    primaryTextColor: "#1F3A5F"
+    primaryBorderColor: "#2E6DA4"
+    lineColor: "#4A6484"
+    fontSize: 15px
+---
+erDiagram
+
+    RETAILER ||--o{ SALES_ORDER : "1 : оформляет — 0..N (обязательно) : оформлен в"
+    SALES_ORDER ||--|{ ORDER_LINE : "1 : содержит — 1..N (обязательно) : входит в"
+    MODEL ||--o{ ORDER_LINE : "1 : заказывается — 0..N (обязательно) : заказан в"
+    SALES_ORDER ||--o{ SHIPMENT : "1 : отгружается — 0..N (необязательно) : выполняет"
+    SHIPMENT ||--|{ SHIPMENT_LINE : "1 : содержит — 1..N (обязательно) : входит в"
+    ORDER_LINE ||--o{ SHIPMENT_LINE : "1 : отгружается — 0..N (необязательно) : отгружена в"
+    MODEL ||--o{ FINISHED_UNIT : "1 : выпускается — 0..N (необязательно) : изготовлено по"
+    MATERIAL ||--o{ MODEL_MATERIAL : "1 : расходуется — 0..N (обязательно) : требуется для"
+    MODEL ||--o{ MODEL_MATERIAL : "1 : требует — 0..N (обязательно) : расходуется в"
+    MODEL ||--o{ PRODUCTION_PLAN : "1 : планируется — 0..N (обязательно) : запланирован"
+    ASSEMBLY_LINE ||--o{ PRODUCTION_PLAN : "1 : выпускает — 0..N (обязательно) : выпускается на"
+    FINISHED_UNIT ||--|{ REGISTRATION : "1 : регистрируется — 0..1 (необязательно) : зарегистрировано"
+    FINISHED_UNIT ||--o{ PRODUCT_ISSUE : "1 : имеет — 0..N (необязательно) : сообщает о"
+    ISSUE_TYPE ||--o{ PRODUCT_ISSUE : "1 : квалифицируется — 0..N (обязательно) : классифицирует"
+    MODEL ||--o{ PROTOTYPE : "1 : имеет — 0..N (необязательно) : разработан как"
+    PROTOTYPE ||--|{ TEST : "1 : испытывается — 1..N (обязательно) : оценивается в"
+
+    RETAILER {
+        bigint retailer_id  PK "Идентификатор торгового предприятия"
+        varchar name  UK "Наименование предприятия"
+    }
+    SALES_ORDER {
+        bigint order_id  PK "Идентификатор заказа"
+        bigint retailer_id  FK "Торговое предприятие"
+        date order_date "Дата регистрации заказа"
+        character_varying status "Статус заказа"
+    }
+    ORDER_LINE {
+        bigint order_line_id  PK "Идентификатор позиции"
+        bigint order_id  FK "Заказ клиента"
+        bigint model_id  FK "Модель изделия"
+        integer quantity "Заказанное количество, шт."
+    }
+    SHIPMENT {
+        bigint shipment_id  PK "Идентификатор отгрузки"
+        bigint order_id  FK "Заказ клиента"
+        date shipment_date "Дата отгрузки"
+        integer shipment_number "Номер отгрузки по заказу"
+    }
+    SHIPMENT_LINE {
+        bigint shipment_line_id  PK "Идентификатор строки отгрузки"
+        bigint shipment_id  FK "Отгрузка (партия)"
+        bigint order_line_id  FK "Позиция заказа"
+        integer quantity "Отгружено единиц в этой партии"
+    }
+    MODEL {
+        bigint model_id  PK "Идентификатор модели"
+        varchar model_code  UK "Код модели из каталога — однозначный"
+        varchar model_name "Наименование модели"
+        varchar category "Категория"
+        numeric price "Рекомендуемая розничная цена, долл. США"
+    }
+    FINISHED_UNIT {
+        bigint unit_id  PK "Идентификатор изделия"
+        bigint model_id  FK "Модель изделия"
+        varchar serial_number "Серийный номер"
+        date manufacture_date "Дата изготовления"
+        varchar status "Статус: in_stock / shipped"
+        bigint shipment_line_id  FK "Строка отгрузки, которой отгружено"
+    }
+    MATERIAL {
+        bigint material_id  PK "Идентификатор материала"
+        varchar material_code  UK "Код материала"
+        varchar material_name "Наименование материала"
+        varchar unit "Единица измерения"
+        numeric quantity_on_hand "Текущий остаток на складе"
+        numeric reorder_point "Точка заказа"
+    }
+    MODEL_MATERIAL {
+        bigint model_id  PK "Модель изделия (составной PK)"
+        bigint material_id  PK "Материал (составной PK)"
+        numeric usage_norm "Норма расхода на одно изделие"
+    }
+    ASSEMBLY_LINE {
+        bigint line_id  PK "Идентификатор линии"
+        varchar name  UK "Наименование линии"
+    }
+    PRODUCTION_PLAN {
+        bigint plan_id  PK "Идентификатор записи плана"
+        date plan_date "Дата выпуска"
+        bigint line_id  FK "Сборочная линия"
+        bigint model_id  FK "Модель изделия"
+        integer quantity "Плановое количество, шт."
+    }
+    PROTOTYPE {
+        bigint prototype_id  PK "Идентификатор опытного образца"
+        bigint model_id  FK "Модель изделия"
+        character_varying sample_code "Код образца"
+        date built_date "Дата изготовления образца"
+    }
+    TEST {
+        bigint test_id  PK "Идентификатор испытания"
+        bigint prototype_id  FK "Опытный образец"
+        date test_date "Дата испытания"
+        character_varying result "Результат испытания"
+        character_varying description "Описание испытания"
+    }
+    REGISTRATION {
+        bigint registration_id  PK "Идентификатор регистрации"
+        bigint unit_id  FK "Складское изделие"
+        character_varying purchaser "Покупатель"
+        integer user_age "Возраст основного пользователя"
+        character_varying user_sex "Пол основного пользователя"
+        character_varying relation_to_child "Кем покупатель приходится ребёнку"
+    }
+    ISSUE_TYPE {
+        bigint issue_type_id  PK "Идентификатор вида неисправности"
+        character_varying code "Код неисправности"
+        character_varying name "Наименование вида неисправности"
+    }
+    PRODUCT_ISSUE {
+        bigint issue_id  PK "Идентификатор обращения"
+        bigint unit_id  FK "Складское изделие"
+        bigint issue_type_id  FK "Вид неисправности"
+        date reported_date "Дата обращения"
+        varchar description "Описание неисправности"
+    }

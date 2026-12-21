@@ -1,0 +1,16 @@
+# Нормализация переводов строк: в репозитории — LF, на Windows — как есть
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.pdf binary
+*.ttf binary
+*.woff binary
+
+*.mmd text eol=lf
+*.sql text eol=lf
+*.md text eol=lf
+*.py text eol=lf
+*.yml text eol=lf
+*.json text eol=lf
+*.txt text eol=lf

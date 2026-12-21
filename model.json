@@ -1,0 +1,371 @@
+{
+  "schema": "mmm_production",
+  "meta": {
+    "project": "Mighty-Mite Motors",
+    "subject": "База данных производства и продажи детских электромобилей",
+    "dbms": "PostgreSQL 16",
+    "source_of_truth": "Этот файл — единственный источник правды по схеме. DDL (schema.sql) и Mermaid-диаграммы (diagrams/*.mmd) генерируются из него скриптами tools/generate_schema.py и tools/gen_mermaid.py."
+  },
+  "tables": {
+    "retailer": {
+      "name": "retailer",
+      "title": "Торговое предприятие",
+      "purpose": "Магазины игрушек и предприятия, торгующие по каталогам.",
+      "comment": "Торговое предприятие — покупатель оптовой продукции: магазин игрушек или дилер, оформляющий заказ по каталогу.",
+      "columns": [
+        {"name": "retailer_id", "type": "bigint", "key": "PK", "null": false, "comment": "Идентификатор торгового предприятия"},
+        {"name": "name", "type": "varchar", "key": "UK", "null": false, "comment": "Наименование предприятия"}
+      ],
+      "fks": [],
+      "checks": [],
+      "indexes": []
+    },
+    "sales_order": {
+      "name": "sales_order",
+      "title": "Заказ клиента",
+      "purpose": "Бланк заказа клиента (рис. 3), перенесённый в базу.",
+      "comment": "Заказ клиента — «шапка» бланка заказа: кто, когда и в каком статусе заказал. Состав заказа хранится в позициях order_line.",
+      "columns": [
+        {"name": "order_id", "type": "bigint", "key": "PK", "null": false, "comment": "Идентификатор заказа"},
+        {"name": "retailer_id", "type": "bigint", "key": "FK", "null": false, "comment": "Торговое предприятие"},
+        {"name": "order_date", "type": "date", "key": "", "null": false, "comment": "Дата регистрации заказа"},
+        {"name": "status", "type": "character varying", "key": "", "null": true, "comment": "Статус заказа"}
+      ],
+      "fks": [
+        {"column": "retailer_id", "ref_table": "retailer", "ref_column": "retailer_id", "on_delete": "RESTRICT", "on_update": "CASCADE", "comment": "Предприятие не удаляется, пока у него есть заказы"}
+      ],
+      "checks": [],
+      "indexes": [
+        {"name": "idx_sales_order_retailer_id", "columns": ["retailer_id"], "unique": false, "comment": "Внешний ключ на retailer"},
+        {"name": "idx_sales_order_order_date", "columns": ["order_date"], "unique": false, "comment": "Отчёт о заказах по моделям за день (аналитический запрос 3)"}
+      ]
+    },
+    "order_line": {
+      "name": "order_line",
+      "title": "Позиция заказа",
+      "purpose": "Строка заказа: одна модель в заказе.",
+      "comment": "Позиция заказа — одна строка бланка заказа: сколько единиц какой модели заказано.",
+      "columns": [
+        {"name": "order_line_id", "type": "bigint", "key": "PK", "null": false, "comment": "Идентификатор позиции"},
+        {"name": "order_id", "type": "bigint", "key": "FK", "null": false, "comment": "Заказ клиента"},
+        {"name": "model_id", "type": "bigint", "key": "FK", "null": false, "comment": "Модель изделия"},
+        {"name": "quantity", "type": "integer", "key": "", "null": false, "comment": "Заказанное количество, шт."}
+      ],
+      "fks": [
+        {"column": "order_id", "ref_table": "sales_order", "ref_column": "order_id", "on_delete": "CASCADE", "on_update": "CASCADE", "comment": "Позиция не существует без заказа"},
+        {"column": "model_id", "ref_table": "model", "ref_column": "model_id", "on_delete": "RESTRICT", "on_update": "CASCADE", "comment": "Каталог защищён от удаления, пока модель заказана"}
+      ],
+      "checks": [
+        {"name": "ck_order_line_quantity_positive", "expression": "quantity > 0", "comment": "Заказано ноль или меньше единицы — ошибка в бланке заказа"}
+      ],
+      "indexes": [
+        {"name": "idx_order_line_order_id", "columns": ["order_id"], "unique": false, "comment": "Внешний ключ на sales_order"},
+        {"name": "idx_order_line_model_id", "columns": ["model_id"], "unique": false, "comment": "Внешний ключ на model"}
+      ]
+    },
+    "shipment": {
+      "name": "shipment",
+      "title": "Отгрузка (партия)",
+      "purpose": "Партия изделий, переданная торговому предприятию. Заказ отгружается частями.",
+      "comment": "Отгрузка (партия) — одна отправка части заказа. Заказ может иметь несколько отгрузок, поэтому «отгрузка» и «позиция заказа» связаны через shipment_line.",
+      "columns": [
+        {"name": "shipment_id", "type": "bigint", "key": "PK", "null": false, "comment": "Идентификатор отгрузки"},
+        {"name": "order_id", "type": "bigint", "key": "FK", "null": false, "comment": "Заказ клиента"},
+        {"name": "shipment_date", "type": "date", "key": "", "null": false, "comment": "Дата отгрузки"},
+        {"name": "shipment_number", "type": "integer", "key": "", "null": false, "comment": "Номер отгрузки по заказу"}
+      ],
+      "fks": [
+        {"column": "order_id", "ref_table": "sales_order", "ref_column": "order_id", "on_delete": "CASCADE", "on_update": "CASCADE", "comment": "Отгрузка — часть заказа"}
+      ],
+      "checks": [
+        {"name": "ck_shipment_shipment_number_positive", "expression": "shipment_number > 0", "comment": "Нумерация партий по заказу начинается с единицы"}
+      ],
+      "indexes": [
+        {"name": "idx_shipment_order_id", "columns": ["order_id"], "unique": false, "comment": "Внешний ключ на sales_order"},
+        {"name": "idx_shipment_order_id_shipment_number", "columns": ["order_id", "shipment_number"], "unique": true, "comment": "Номер партии уникален в пределах заказа"}
+      ]
+    },
+    "shipment_line": {
+      "name": "shipment_line",
+      "title": "Строка отгрузки",
+      "purpose": "Связь отгрузки с позицией заказа: сколько единиц позиции вошло в партию.",
+      "comment": "Строка отгрузки — сколько единиц конкретной позиции заказа ушло в конкретной партии. Сумма строк по позиции даёт нарастающий итог отгрузок.",
+      "columns": [
+        {"name": "shipment_line_id", "type": "bigint", "key": "PK", "null": false, "comment": "Идентификатор строки отгрузки"},
+        {"name": "shipment_id", "type": "bigint", "key": "FK", "null": false, "comment": "Отгрузка (партия)"},
+        {"name": "order_line_id", "type": "bigint", "key": "FK", "null": false, "comment": "Позиция заказа"},
+        {"name": "quantity", "type": "integer", "key": "", "null": false, "comment": "Отгружено единиц в этой партии"}
+      ],
+      "fks": [
+        {"column": "shipment_id", "ref_table": "shipment", "ref_column": "shipment_id", "on_delete": "CASCADE", "on_update": "CASCADE", "comment": "Строка не существует без отгрузки"},
+        {"column": "order_line_id", "ref_table": "order_line", "ref_column": "order_line_id", "on_delete": "CASCADE", "on_update": "CASCADE", "comment": "Строка отгрузки существует только ради позиции заказа"}
+      ],
+      "checks": [
+        {"name": "ck_shipment_line_quantity_positive", "expression": "quantity > 0", "comment": "Пустая партия не фиксируется отдельной строкой"}
+      ],
+      "indexes": [
+        {"name": "idx_shipment_line_shipment_id", "columns": ["shipment_id"], "unique": false, "comment": "Внешний ключ на shipment"},
+        {"name": "idx_shipment_line_order_line_id", "columns": ["order_line_id"], "unique": false, "comment": "Внешний ключ на order_line; нарастающий итог отгрузок по позиции (аналитический запрос 5)"}
+      ]
+    },
+    "model": {
+      "name": "model",
+      "title": "Модель изделия (каталог)",
+      "purpose": "Позиция каталога продукции (рис. 1).",
+      "comment": "Модель изделия — позиция каталога продукции: то, что продаётся и производится. Конкретные изделия с серийными номерами лежат в finished_unit.",
+      "columns": [
+        {"name": "model_id", "type": "bigint", "key": "PK", "null": false, "comment": "Идентификатор модели"},
+        {"name": "model_code", "type": "varchar", "key": "UK", "null": false, "comment": "Код модели из каталога — однозначный"},
+        {"name": "model_name", "type": "varchar", "key": "", "null": false, "comment": "Наименование модели"},
+        {"name": "category", "type": "varchar", "key": "", "null": true, "comment": "Категория"},
+        {"name": "price", "type": "numeric", "key": "", "null": true, "comment": "Рекомендуемая розничная цена, долл. США"}
+      ],
+      "fks": [],
+      "checks": [
+        {"name": "ck_model_price_non_negative", "expression": "price IS NULL OR price >= 0", "comment": "Отрицательная цена — ошибка ввода"}
+      ],
+      "indexes": []
+    },
+    "finished_unit": {
+      "name": "finished_unit",
+      "title": "Складское изделие",
+      "purpose": "Конкретное изделие с серийным номером.",
+      "comment": "Складское изделие — конкретный экземпляр, выпущенный по модели и учтённый на складе. При отгрузке его статус меняется на shipped, а shipment_line_id фиксирует, какой партией оно ушло.",
+      "columns": [
+        {"name": "unit_id", "type": "bigint", "key": "PK", "null": false, "comment": "Идентификатор изделия"},
+        {"name": "model_id", "type": "bigint", "key": "FK", "null": false, "comment": "Модель изделия"},
+        {"name": "serial_number", "type": "varchar", "key": "", "null": true, "comment": "Серийный номер"},
+        {"name": "manufacture_date", "type": "date", "key": "", "null": true, "comment": "Дата изготовления"},
+        {"name": "status", "type": "varchar", "key": "", "null": false, "comment": "Статус: in_stock / shipped"},
+        {"name": "shipment_line_id", "type": "bigint", "key": "FK", "null": true, "comment": "Строка отгрузки, которой отгружено"}
+      ],
+      "fks": [
+        {"column": "model_id", "ref_table": "model", "ref_column": "model_id", "on_delete": "RESTRICT", "on_update": "CASCADE", "comment": "Изделие выпущено по модели из каталога"},
+        {"column": "shipment_line_id", "ref_table": "shipment_line", "ref_column": "shipment_line_id", "on_delete": "SET NULL", "on_update": "CASCADE", "comment": "Изделие может остаться на складе: ссылка на отгрузку снимается, изделие сохраняется"}
+      ],
+      "checks": [
+        {"name": "ck_finished_unit_status", "expression": "status IN ('in_stock', 'shipped')", "comment": "Складской учёт ведёт только два состояния изделия"}
+      ],
+      "indexes": [
+        {"name": "idx_finished_unit_model_id", "columns": ["model_id"], "unique": false, "comment": "Внешний ключ на model"},
+        {"name": "idx_finished_unit_shipment_line_id", "columns": ["shipment_line_id"], "unique": false, "comment": "Внешний ключ на shipment_line"},
+        {"name": "idx_finished_unit_model_id_status", "columns": ["model_id", "status"], "unique": false, "comment": "Отчёт об остатках готовой продукции (аналитический запрос 2)"},
+        {"name": "idx_finished_unit_serial_number", "columns": ["serial_number"], "unique": false, "comment": "Поиск изделия по серийному номеру (обращение о неисправности)"}
+      ]
+    },
+    "material": {
+      "name": "material",
+      "title": "Материал (сырьё)",
+      "purpose": "Сырьё и материалы производства.",
+      "comment": "Материал (сырьё) — складской ресурс производства. Связь с моделями задаётся нормой расхода в model_material.",
+      "columns": [
+        {"name": "material_id", "type": "bigint", "key": "PK", "null": false, "comment": "Идентификатор материала"},
+        {"name": "material_code", "type": "varchar", "key": "UK", "null": false, "comment": "Код материала"},
+        {"name": "material_name", "type": "varchar", "key": "", "null": false, "comment": "Наименование материала"},
+        {"name": "unit", "type": "varchar", "key": "", "null": true, "comment": "Единица измерения"},
+        {"name": "quantity_on_hand", "type": "numeric", "key": "", "null": false, "comment": "Текущий остаток на складе"},
+        {"name": "reorder_point", "type": "numeric", "key": "", "null": true, "comment": "Точка заказа"}
+      ],
+      "fks": [],
+      "checks": [
+        {"name": "ck_material_quantity_on_hand_non_negative", "expression": "quantity_on_hand >= 0", "comment": "Отрицательный остаток сырья — ошибка учёта"},
+        {"name": "ck_material_reorder_point_non_negative", "expression": "reorder_point IS NULL OR reorder_point >= 0", "comment": "Точка заказа не может быть отрицательной"}
+      ],
+      "indexes": []
+    },
+    "model_material": {
+      "name": "model_material",
+      "title": "Норма расхода материала",
+      "purpose": "Сколько материала требуется на одно изделие каждой модели.",
+      "comment": "Норма расхода — сколько материала уходит на одно изделие модели. Связь «модель ↔ материал» многие ко многим, поэтому вынесена в отдельную таблицу.",
+      "columns": [
+        {"name": "model_id", "type": "bigint", "key": "PK/FK", "null": false, "comment": "Модель изделия"},
+        {"name": "material_id", "type": "bigint", "key": "PK/FK", "null": false, "comment": "Материал"},
+        {"name": "usage_norm", "type": "numeric", "key": "", "null": false, "comment": "Норма расхода на одно изделие"}
+      ],
+      "fks": [
+        {"column": "model_id", "ref_table": "model", "ref_column": "model_id", "on_delete": "CASCADE", "on_update": "CASCADE", "comment": "Норма расхода без модели не нужна"},
+        {"column": "material_id", "ref_table": "material", "ref_column": "material_id", "on_delete": "CASCADE", "on_update": "CASCADE", "comment": "Норма расхода без материала не нужна"}
+      ],
+      "checks": [
+        {"name": "ck_model_material_usage_norm_positive", "expression": "usage_norm > 0", "comment": "Норма расхода нулевой означает, что материал не нужен — такую связь не заводим"}
+      ],
+      "indexes": [
+        {"name": "idx_model_material_material_id", "columns": ["material_id"], "unique": false, "comment": "Внешний ключ на material; в составном PK не входит"}
+      ]
+    },
+    "assembly_line": {
+      "name": "assembly_line",
+      "title": "Сборочная линия",
+      "purpose": "Сборочные линии производственного подразделения.",
+      "comment": "Сборочная линия — производственный ресурс, на который распределяется план выпуска.",
+      "columns": [
+        {"name": "line_id", "type": "bigint", "key": "PK", "null": false, "comment": "Идентификатор линии"},
+        {"name": "name", "type": "varchar", "key": "UK", "null": false, "comment": "Наименование линии"}
+      ],
+      "fks": [],
+      "checks": [],
+      "indexes": []
+    },
+    "production_plan": {
+      "name": "production_plan",
+      "title": "План выпуска",
+      "purpose": "Плановая запись: дата + линия + модель + количество.",
+      "comment": "План выпуска — производственный график (рис. 6): что, когда и в каком количестве выпускается на конкретной линии. Одна модель в один день может идти по нескольким линиям.",
+      "columns": [
+        {"name": "plan_id", "type": "bigint", "key": "PK", "null": false, "comment": "Идентификатор записи плана"},
+        {"name": "plan_date", "type": "date", "key": "", "null": false, "comment": "Дата выпуска"},
+        {"name": "line_id", "type": "bigint", "key": "FK", "null": false, "comment": "Сборочная линия"},
+        {"name": "model_id", "type": "bigint", "key": "FK", "null": false, "comment": "Модель изделия"},
+        {"name": "quantity", "type": "integer", "key": "", "null": false, "comment": "Плановое количество, шт."}
+      ],
+      "fks": [
+        {"column": "line_id", "ref_table": "assembly_line", "ref_column": "line_id", "on_delete": "RESTRICT", "on_update": "CASCADE", "comment": "Линию не удаляют, пока на неё есть план"},
+        {"column": "model_id", "ref_table": "model", "ref_column": "model_id", "on_delete": "RESTRICT", "on_update": "CASCADE", "comment": "Каталог защищён от удаления, пока по модели есть план"}
+      ],
+      "checks": [
+        {"name": "ck_production_plan_quantity_positive", "expression": "quantity > 0", "comment": "Плановое количество ноль не имеет смысла"}
+      ],
+      "indexes": [
+        {"name": "idx_production_plan_line_id", "columns": ["line_id"], "unique": false, "comment": "Внешний ключ на assembly_line"},
+        {"name": "idx_production_plan_model_id", "columns": ["model_id"], "unique": false, "comment": "Внешний ключ на model"},
+        {"name": "idx_production_plan_plan_date", "columns": ["plan_date"], "unique": false, "comment": "Производственный график за период (аналитический запрос 4)"},
+        {"name": "idx_production_plan_model_id_plan_date", "columns": ["model_id", "plan_date"], "unique": false, "comment": "Дневной итог плана по модели и дате (аналитический запрос 4)"}
+      ]
+    },
+    "prototype": {
+      "name": "prototype",
+      "title": "Опытный образец",
+      "purpose": "Экземпляр модели, изготовленный для испытаний.",
+      "comment": "Опытный образец — экземпляр модели, изготовленный до начала серийных продаж, для проведения испытаний.",
+      "columns": [
+        {"name": "prototype_id", "type": "bigint", "key": "PK", "null": false, "comment": "Идентификатор опытного образца"},
+        {"name": "model_id", "type": "bigint", "key": "FK", "null": false, "comment": "Модель изделия"},
+        {"name": "sample_code", "type": "character varying", "key": "", "null": true, "comment": "Код образца"},
+        {"name": "built_date", "type": "date", "key": "", "null": true, "comment": "Дата изготовления образца"}
+      ],
+      "fks": [
+        {"column": "model_id", "ref_table": "model", "ref_column": "model_id", "on_delete": "RESTRICT", "on_update": "CASCADE", "comment": "Образец изготовлен по модели из каталога"}
+      ],
+      "checks": [],
+      "indexes": [
+        {"name": "idx_prototype_model_id", "columns": ["model_id"], "unique": false, "comment": "Внешний ключ на model"}
+      ]
+    },
+    "test": {
+      "name": "test",
+      "title": "Результат испытания",
+      "purpose": "Протокол испытания опытного образца (рис. 10).",
+      "comment": "Результат испытания — протокол испытания опытного образца. Испытание может состояться до начала продаж, поэтому ссылается на prototype, а не на складское изделие.",
+      "columns": [
+        {"name": "test_id", "type": "bigint", "key": "PK", "null": false, "comment": "Идентификатор испытания"},
+        {"name": "prototype_id", "type": "bigint", "key": "FK", "null": false, "comment": "Опытный образец"},
+        {"name": "test_date", "type": "date", "key": "", "null": false, "comment": "Дата испытания"},
+        {"name": "result", "type": "character varying", "key": "", "null": true, "comment": "Результат испытания"},
+        {"name": "description", "type": "character varying", "key": "", "null": true, "comment": "Описание испытания"}
+      ],
+      "fks": [
+        {"column": "prototype_id", "ref_table": "prototype", "ref_column": "prototype_id", "on_delete": "CASCADE", "on_update": "CASCADE", "comment": "Протокол без образца бессмыслен"}
+      ],
+      "checks": [],
+      "indexes": [
+        {"name": "idx_test_prototype_id", "columns": ["prototype_id"], "unique": false, "comment": "Внешний ключ на prototype"}
+      ]
+    },
+    "registration": {
+      "name": "registration",
+      "title": "Регистрация покупателя",
+      "purpose": "Регистрационная карточка после покупки (рис. 8): покупатель и основной пользователь.",
+      "comment": "Регистрация покупателя — карточка после покупки: кто купил изделие и кто является основным пользователем. Заводится на проданное изделие, поэтому unit_id обязателен.",
+      "columns": [
+        {"name": "registration_id", "type": "bigint", "key": "PK", "null": false, "comment": "Идентификатор регистрации"},
+        {"name": "unit_id", "type": "bigint", "key": "FK", "null": false, "comment": "Складское изделие"},
+        {"name": "purchaser", "type": "character varying", "key": "", "null": true, "comment": "Покупатель"},
+        {"name": "user_age", "type": "integer", "key": "", "null": true, "comment": "Возраст основного пользователя"},
+        {"name": "user_sex", "type": "character varying", "key": "", "null": true, "comment": "Пол основного пользователя"},
+        {"name": "relation_to_child", "type": "character varying", "key": "", "null": true, "comment": "Кем покупатель приходится ребёнку"}
+      ],
+      "fks": [
+        {"column": "unit_id", "ref_table": "finished_unit", "ref_column": "unit_id", "on_delete": "RESTRICT", "on_update": "CASCADE", "comment": "Регистрация — факт продажи: проданное изделие не удаляют"}
+      ],
+      "checks": [
+        {"name": "ck_registration_user_age_range", "expression": "user_age IS NULL OR user_age BETWEEN 0 AND 120", "comment": "Возраст пользователя вне диапазона 0–120 — ошибка ввода карточки"}
+      ],
+      "indexes": [
+        {"name": "idx_registration_unit_id", "columns": ["unit_id"], "unique": false, "comment": "Внешний ключ на finished_unit"}
+      ]
+    },
+    "issue_type": {
+      "name": "issue_type",
+      "title": "Вид неисправности",
+      "purpose": "Справочник видов неисправностей — чтобы обращения можно было обобщать.",
+      "comment": "Справочник видов неисправностей. Нужен, чтобы обращения покупателей можно было обобщать и считать статистику по видам неисправностей.",
+      "columns": [
+        {"name": "issue_type_id", "type": "bigint", "key": "PK", "null": false, "comment": "Идентификатор вида неисправности"},
+        {"name": "code", "type": "character varying", "key": "", "null": true, "comment": "Код неисправности"},
+        {"name": "name", "type": "character varying", "key": "", "null": true, "comment": "Наименование вида неисправности"}
+      ],
+      "fks": [],
+      "checks": [],
+      "indexes": []
+    },
+    "product_issue": {
+      "name": "product_issue",
+      "title": "Обращение о неисправности",
+      "purpose": "Сообщение покупателя о неисправности (рис. 9).",
+      "comment": "Обращение о неисправности — сообщение покупателя по конкретному изделию: когда, что сломалось и к какому виду неисправности отнесено.",
+      "columns": [
+        {"name": "issue_id", "type": "bigint", "key": "PK", "null": false, "comment": "Идентификатор обращения"},
+        {"name": "unit_id", "type": "bigint", "key": "FK", "null": false, "comment": "Складское изделие"},
+        {"name": "issue_type_id", "type": "bigint", "key": "FK", "null": false, "comment": "Вид неисправности"},
+        {"name": "reported_date", "type": "date", "key": "", "null": false, "comment": "Дата обращения"},
+        {"name": "description", "type": "varchar", "key": "", "null": true, "comment": "Описание неисправности"}
+      ],
+      "fks": [
+        {"column": "unit_id", "ref_table": "finished_unit", "ref_column": "unit_id", "on_delete": "RESTRICT", "on_update": "CASCADE", "comment": "Обращение — факт по конкретному изделию: изделие не удаляют"},
+        {"column": "issue_type_id", "ref_table": "issue_type", "ref_column": "issue_type_id", "on_delete": "RESTRICT", "on_update": "CASCADE", "comment": "Справочник не удаляют, пока на него ссылаются обращения"}
+      ],
+      "checks": [],
+      "indexes": [
+        {"name": "idx_product_issue_unit_id", "columns": ["unit_id"], "unique": false, "comment": "Внешний ключ на finished_unit"},
+        {"name": "idx_product_issue_issue_type_id", "columns": ["issue_type_id"], "unique": false, "comment": "Внешний ключ на issue_type; статистика обращений по видам неисправностей"}
+      ]
+    }
+  },
+  "relations": [
+    ["retailer", "sales_order", "1", "0..N (обязательно)", "оформляет", "оформлен в"],
+    ["sales_order", "order_line", "1", "1..N (обязательно)", "содержит", "входит в"],
+    ["model", "order_line", "1", "0..N (обязательно)", "заказывается", "заказан в"],
+    ["sales_order", "shipment", "1", "0..N (необязательно)", "отгружается", "выполняет"],
+    ["shipment", "shipment_line", "1", "1..N (обязательно)", "содержит", "входит в"],
+    ["order_line", "shipment_line", "1", "0..N (необязательно)", "отгружается", "отгружена в"],
+    ["model", "finished_unit", "1", "0..N (необязательно)", "выпускается", "изготовлено по"],
+    ["material", "model_material", "1", "0..N (обязательно)", "расходуется", "требуется для"],
+    ["model", "model_material", "1", "0..N (обязательно)", "требует", "расходуется в"],
+    ["model", "production_plan", "1", "0..N (обязательно)", "планируется", "запланирован"],
+    ["assembly_line", "production_plan", "1", "0..N (обязательно)", "выпускает", "выпускается на"],
+    ["finished_unit", "registration", "1", "0..1 (необязательно)", "регистрируется", "зарегистрировано"],
+    ["finished_unit", "product_issue", "1", "0..N (необязательно)", "имеет", "сообщает о"],
+    ["issue_type", "product_issue", "1", "0..N (обязательно)", "квалифицируется", "классифицирует"],
+    ["model", "prototype", "1", "0..N (необязательно)", "имеет", "разработан как"],
+    ["prototype", "test", "1", "1..N (обязательно)", "испытывается", "оценивается в"]
+  ],
+  "conceptual_names": {
+    "retailer": "ТОРГОВОЕ_ПРЕДПРИЯТИЕ",
+    "sales_order": "ЗАКАЗ_КЛИЕНТА",
+    "order_line": "ПОЗИЦИЯ_ЗАКАЗА",
+    "shipment": "ОТГРУЗКА",
+    "shipment_line": "СТРОКА_ОТГРУЗКИ",
+    "model": "МОДЕЛЬ_ИЗДЕЛИЯ",
+    "finished_unit": "СКЛАДСКОЕ_ИЗДЕЛИЕ",
+    "material": "МАТЕРИАЛ",
+    "model_material": "НОРМА_РАСХОДА",
+    "assembly_line": "СБОРОЧНАЯ_ЛИНИЯ",
+    "production_plan": "ПЛАН_ВЫПУСКА",
+    "registration": "РЕГИСТРАЦИЯ_ПОКУПАТЕЛЯ",
+    "product_issue": "ОБРАЩЕНИЕ_О_НЕИСПРАВНОСТИ",
+    "issue_type": "ВИД_НЕИСПРАВНОСТИ",
+    "prototype": "ОПЫТНЫЙ_ОБРАЗЕЦ",
+    "test": "РЕЗУЛЬТАТ_ИСПЫТАНИЯ"
+  }
+}

@@ -1,0 +1,49 @@
+==========================================================================
+Запрос 4 (дополнение). План выпуска за полный период 04.03–08.03.2024
+==========================================================================
+
+Вопрос       : Тот же расчёт плана выпуска, но за полный период планирования.
+Что означает : Период удовлетворяет всем требованиям к плану выпуска: две даты с одинаковым максимальным планом (04.03 и 08.03 по 12 шт.), дни с меньшим планом, вторая модель в периоде. В ролике этот вариант не показывался — он в пояснительной записке (раздел 4.6).
+
+SQL
+--------------------------------------------------------------------------
+WITH daily_plan AS (
+    SELECT
+        model_id,
+        plan_date,
+        SUM(quantity) AS daily_quantity
+    FROM mmm_production.production_plan
+    WHERE plan_date BETWEEN DATE '2024-03-04' AND DATE '2024-03-08'
+    GROUP BY model_id, plan_date
+),
+plan_with_max AS (
+    SELECT
+        model_id,
+        plan_date,
+        daily_quantity,
+        MAX(daily_quantity) OVER (PARTITION BY model_id) AS max_daily_quantity
+    FROM daily_plan
+)
+SELECT
+    m.model_code,
+    m.model_name,
+    SUM(p.daily_quantity)                                     AS total_quantity,
+    MAX(p.max_daily_quantity)                                 AS max_daily_quantity,
+    ARRAY_AGG(p.plan_date ORDER BY p.plan_date)
+        FILTER (WHERE p.daily_quantity = p.max_daily_quantity) AS max_dates
+FROM plan_with_max p
+JOIN mmm_production.model m ON m.model_id = p.model_id
+GROUP BY m.model_code, m.model_name
+ORDER BY m.model_code;
+
+Вывод
+--------------------------------------------------------------------------
+model_code | model_name                 | total_quantity | max_daily_quantity | max_dates
+-----------+----------------------------+----------------+--------------------+-------------------------
+001        | Вездеход                   | 42             | 12                 | [2024-03-04, 2024-03-08]
+002        | Полноприводный внедорожник | 8              | 8                  | [2024-03-07]
+
+(2 строк)
+
+--------------------------------------------------------------------------
+Вывод снят из рабочей схемы команды на PostgreSQL 16.15 и зафиксирован при подготовке пояснительной записки. Схема в репозитории называется mmm_production — это переименование той же схемы, структура и данные не менялись. Примеры пересобираются командой `python tools/render_examples.py`.
