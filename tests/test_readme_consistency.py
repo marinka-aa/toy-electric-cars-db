@@ -112,6 +112,56 @@ def test_required_docs_exist():
         "LICENSE",
         "schema.sql",
         "model.json",
+        "theme.py",
+        "pyproject.toml",
     ):
         assert os.path.exists(os.path.join(ROOT, path)), f"нет {path}"
         assert os.path.getsize(os.path.join(ROOT, path)) > 0, f"пустой {path}"
+
+
+def test_theme_fonts_and_licences_present():
+    """Шрифты темы лежат в assets/fonts/ вместе с OFL-лицензиями."""
+    fonts_dir = os.path.join(ROOT, "assets", "fonts")
+    for name in (
+        "SourceSerif4-Regular.otf",
+        "SourceSerif4-Semibold.otf",
+        "SourceSerif4-Bold.otf",
+        "Inter-Regular.ttf",
+        "Inter-SemiBold.ttf",
+        "Inter-Bold.ttf",
+        "JetBrainsMono-Regular.ttf",
+        "OFL-Inter.txt",
+        "OFL-JetBrainsMono.txt",
+    ):
+        path = os.path.join(fonts_dir, name)
+        assert os.path.exists(path), f"нет assets/fonts/{name}"
+        assert os.path.getsize(path) > 0, f"пустой assets/fonts/{name}"
+
+
+def test_theme_registers_fonts():
+    """theme.py из корня репозитория находит шрифты и регистрирует семейства."""
+    import theme as th
+
+    families = th.register_fonts()
+    assert families["serif"] == "Source Serif 4", families
+    assert families["sans"] == "Inter", families
+    assert families["mono"] == "JetBrains Mono", families
+
+
+def test_og_banner_is_1280x640():
+    from PIL import Image
+
+    path = os.path.join(ROOT, "assets", "og-banner.png")
+    size = Image.open(path).size
+    assert size == (1280, 640), f"OG-баннер {size}, нужен 1280x640"
+    assert os.path.getsize(path) < 1024 * 1024, "OG-баннер больше 1 МБ"
+
+
+def test_no_dark_theme_leftovers():
+    """Палитра v1 (тёмная) не должна вернуться в генераторы графиков."""
+    for name in ("tools/make_charts.py", "tools/make_pipeline.py",
+                 "tools/render_diagrams.py", "tools/make_og_banner.py"):
+        with open(os.path.join(ROOT, name), encoding="utf-8") as f:
+            content = f.read()
+        for old in ("#0B1220", "#6366F1", "#22D3EE", "#131C2E"):
+            assert old not in content, f"{name}: остался цвет старой палитры {old}"

@@ -37,9 +37,9 @@ out/
 Thumbs.db
 desktop.ini
 
-# шрифты для графиков (скачиваются tools/make_charts.py)
-fonts/
-!fonts/.gitkeep
+# шрифты лежат в assets/fonts/ и коммитятся (OFL-лицензии рядом);
+# старая локальная папка fonts/ больше не используется
+/fonts/
 
 # Локальные отчёты и временные файлы
 *.bak

@@ -1,33 +1,26 @@
 ﻿[Русский](README.md) · [English](README.en.md)
 
-<img src="assets/og-banner.png" alt="Mighty-Mite Motors — database design" width="100%">
+<p align="left">
+  <img src="assets/og-banner.png" alt="Mighty-Mite Motors — database design" width="100%">
+</p>
 
 # Mighty-Mite Motors — database design
 
-16 tables, 68 columns and 6 analytical queries for a toy electric car manufacturer: from the model catalogue and production plan to partial shipments.
+16 tables, 68 columns, 17 foreign keys and 6 analytical queries for a toy electric car manufacturer: from the model catalogue and production plan to partial shipments.
 
-<p align="center">
-  <a href="docs/report.pdf"><img src="https://img.shields.io/badge/Report-PDF-e06c30?style=for-the-badge&logo=adobeacrobatreader&logoColor=white" alt="Report PDF"></a>
-  <a href="diagrams/ER_концептуальная.png"><img src="https://img.shields.io/badge/ER-conceptual-6366F1?style=for-the-badge" alt="ER conceptual"></a>
-  <a href="diagrams/ER_логическая.png"><img src="https://img.shields.io/badge/ER-logical-6366F1?style=for-the-badge" alt="ER logical"></a>
-  <a href="https://drive.google.com/file/d/1kTCTrVZfPFZeEL55aa7676PwvHYfzHUK/view"><img src="https://img.shields.io/badge/Video-Google%20Drive-22D3EE?style=for-the-badge&logo=googledrive&logoColor=white" alt="Video"></a>
-  <a href="sql/"><img src="https://img.shields.io/badge/SQL-5%20files-34D399?style=for-the-badge" alt="SQL"></a>
-</p>
-
-<p align="center">
-  <img src="https://img.shields.io/badge/-English-e6edf7?style=flat-square" alt="English">
+<p align="left">
+  <a href="docs/report.pdf"><img src="https://img.shields.io/badge/Report-PDF-C2410C?style=flat-square" alt="Report PDF"></a>
+  <a href="diagrams/ER_логическая.png"><img src="https://img.shields.io/badge/ER%20diagrams-1D4E89?style=flat-square" alt="ER diagrams"></a>
+  <a href="https://drive.google.com/file/d/1kTCTrVZfPFZeEL55aa7676PwvHYfzHUK/view"><img src="https://img.shields.io/badge/Video-Google%20Drive-2F7A57?style=flat-square" alt="Video"></a>
+  <a href="sql/"><img src="https://img.shields.io/badge/SQL-5%20files-17140F?style=flat-square" alt="SQL"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/MIT-6B6153?style=flat-square" alt="MIT"></a>
   <img src="https://img.shields.io/badge/PostgreSQL-16-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL 16">
-  <img src="https://img.shields.io/badge/license-MIT-34D399?style=flat-square" alt="MIT license">
   <img src="https://img.shields.io/github/actions/workflow/status/marinka-aa/mighty-mite-db-design/tests.yml?branch=main&style=flat-square&label=tests" alt="CI">
-  <img src="https://img.shields.io/badge/tests-43%20passed-34D399?style=flat-square" alt="43 tests">
-  <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+">
-  <img src="https://img.shields.io/github/last-commit/marinka-aa/mighty-mite-db-design?style=flat-square&label=last%20commit" alt="Last commit">
-  <img src="https://img.shields.io/github/stars/marinka-aa/mighty-mite-db-design?style=flat-square&logo=github" alt="Stars">
 </p>
 
 ---
 
-## TL;DR
+## Key numbers
 
 | Metric | Value |
 |---|---|
@@ -37,6 +30,25 @@
 | CHECK constraints | **10** |
 | Indexes | **22** |
 | Analytical queries | **6** |
+
+---
+
+## Visual strip
+
+<table>
+<tr>
+<td width="50%"><img src="assets/charts/01_остатки_готовой_продукции.png" alt="Finished goods stock"><br><sub>Query 2: model 006 «Порше» shows 0 — no warehouse records, yet it stays in the report.</sub></td>
+<td width="50%"><img src="assets/charts/02_остатки_материалов.png" alt="Raw material stock"><br><sub>Query 1: 8 materials, each in its own unit of measure — kg, pcs, l.</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="assets/charts/03_динамика_частичной_отгрузки.png" alt="Partial shipment dynamics"><br><sub>Query 5: order #1 — two batches of 4, remaining on line 001 went 6 → 2.</sub></td>
+<td width="50%"><img src="assets/charts/04_план_выпуска.png" alt="Production plan"><br><sub>Query 4: model 001 max 12 reached on two dates — 04.03 and 08.03.</sub></td>
+</tr>
+</table>
+
+<p align="left">
+  <img src="assets/pipeline.png" alt="Pipeline: order → production → warehouse → shipment" width="100%">
+</p>
 
 ---
 
@@ -82,8 +94,6 @@ python tools/generate_schema.py   # schema.sql
 python tools/gen_mermaid.py       # diagrams/*.mmd
 ```
 
-<img src="assets/pipeline.png" alt="Pipeline: order → production → warehouse → shipment" width="100%">
-
 **`ON DELETE` strategies:**
 
 | Strategy | Where | Why |
@@ -97,33 +107,6 @@ python tools/gen_mermaid.py       # diagrams/*.mmd
 Details in [`docs/design-decisions.md`](docs/design-decisions.md).
 
 ## Results
-
-### Finished goods stock
-
-<img src="assets/charts/01_остатки_готовой_продукции.png" alt="Finished goods stock by model" width="100%">
-
-Query 2: model **006 «Порше»** shows **0** — it has no warehouse
-records, yet it stays in the report.
-
-### Raw material stock
-
-<img src="assets/charts/02_остатки_материалов.png" alt="Raw material stock" width="100%">
-
-Query 1: 8 materials, each in its own unit of measure.
-
-### Partial shipment dynamics
-
-<img src="assets/charts/03_динамика_частичной_отгрузки.png" alt="Partial shipment dynamics" width="100%">
-
-Query 5: order #1, line 001 ordered 10, shipped in two batches of 4 —
-remaining went **6 → 2**; line 002 was not shipped.
-
-### Production plan
-
-<img src="assets/charts/04_план_выпуска.png" alt="Production plan for the period" width="100%">
-
-Query 4: over 04.03–08.03.2024 model 001 totals 42, max 12 reached on
-two dates: 04.03 and 08.03. Model 002 totals 8, max 8 (07.03).
 
 ### Six queries
 
@@ -145,19 +128,13 @@ Real output of every query is in [`examples/`](examples/), SQL is in
 
 <table>
 <tr>
-<td width="50%">
-<img src="diagrams/ER_концептуальная.png" alt="Conceptual ER diagram">
-<p align="center"><b>Conceptual</b> — entities and relationships, no types</p>
-</td>
-<td width="50%">
-<img src="diagrams/ER_логическая.png" alt="Logical ER diagram">
-<p align="center"><b>Logical</b> — tables, columns, keys</p>
-</td>
+<td width="50%"><img src="diagrams/ER_концептуальная.png" alt="Conceptual ER diagram"><br><sub><b>Conceptual</b> — entities and relationships, no types</sub></td>
+<td width="50%"><img src="diagrams/ER_логическая.png" alt="Logical ER diagram"><br><sub><b>Logical</b> — tables, columns, keys</sub></td>
 </tr>
 </table>
 
-Both diagrams are generated from `model.json` (`tools/gen_mermaid.py`)
-and embedded in the report.
+Both diagrams are generated from `model.json` (`tools/gen_mermaid.py` for
+`.mmd`, `tools/render_diagrams.py` for PNG) and embedded in the report.
 
 ---
 
@@ -213,9 +190,11 @@ psql -d postgres -f sql/04_справочники_и_целостность.sql
 mighty-mite-db-design/
 ├── model.json              ← source of truth for the schema (16 tables)
 ├── schema.sql              ← DDL: 16 tables, 17 FK, 10 CHECK, 22 indexes
+├── theme.py                ← shared theme module (palette, fonts, charts)
 ├── DESIGN.md               ← design decisions (the why)
 ├── DATA_MODEL.md           ← description of all 16 tables
 ├── README.md / README.en.md
+├── pyproject.toml
 ├── .github/workflows/      ← CI: pytest on PostgreSQL 16
 ├── sql/
 │   ├── 01_диагностика.sql
@@ -231,7 +210,7 @@ mighty-mite-db-design/
 │   └── catalog.md
 ├── tests/                  ← pytest: model ↔ DDL ↔ queries ↔ ER
 ├── tools/                  ← generators from model.json
-└── assets/                 ← banner, pipeline, charts
+└── assets/                 ← banner, pipeline, charts, fonts
 ```
 
 ## Key decisions
@@ -262,7 +241,7 @@ Details in [`docs/design-decisions.md`](docs/design-decisions.md) and
 
 ## Tests
 
-43 tests (`pytest`) check that the artefacts agree:
+47 tests (`pytest`) check that the artefacts agree:
 
 | File | What it checks |
 |---|---|
@@ -281,7 +260,9 @@ runs in any environment.
 - **Data** — synthetic, no personal data.
 - **Schema** — renamed to the neutral `mmm_production`; the original
   coursework schema name is not used in this repository.
-- **Code and docs** — [MIT](LICENSE), © 2026 Marina Alexandrova.
+- **Fonts** — Source Serif 4, Inter, JetBrains Mono under SIL OFL 1.1
+  (`assets/fonts/OFL-*.txt`).
+- **Code and docs** — [MIT](LICENSE), © 2026 Марина Александрова.
 
 ## About
 
@@ -294,7 +275,7 @@ course.** Team of 3:
 | Марина Александрова | Tables and data in PostgreSQL |
 | Лукьянов Санир | Business process, analytics, video |
 
-<p align="center">
+<p align="left">
   <b>Author:</b> Marina Alexandrova · <a href="https://github.com/marinka-aa">github.com/marinka-aa</a><br>
   <sub>December 2026 · student project, not a commercial product</sub>
 </p>

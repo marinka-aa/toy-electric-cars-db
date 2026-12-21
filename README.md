@@ -1,33 +1,26 @@
 ﻿[Русский](README.md) · [English](README.en.md)
 
-<img src="assets/og-banner.png" alt="Mighty-Mite Motors — проектирование базы данных" width="100%">
+<p align="left">
+  <img src="assets/og-banner.png" alt="Mighty-Mite Motors — проектирование базы данных" width="100%">
+</p>
 
 # Mighty-Mite Motors — проектирование базы данных
 
-16 таблиц, 68 столбцов и 6 аналитических запросов для производителя детских электромобилей: от каталога моделей и плана выпуска до частичных отгрузок.
+16 таблиц, 68 столбцов, 17 внешних ключей и 6 аналитических запросов для производителя детских электромобилей: от каталога моделей и плана выпуска до частичных отгрузок.
 
-<p align="center">
-  <a href="docs/report.pdf"><img src="https://img.shields.io/badge/%D0%9E%D1%82%D1%87%D1%91%D1%82-PDF-e06c30?style=for-the-badge&logo=adobeacrobatreader&logoColor=white" alt="Отчёт PDF"></a>
-  <a href="diagrams/ER_концептуальная.png"><img src="https://img.shields.io/badge/ER-концептуальная-6366F1?style=for-the-badge" alt="ER-концептуальная"></a>
-  <a href="diagrams/ER_логическая.png"><img src="https://img.shields.io/badge/ER-логическая-6366F1?style=for-the-badge" alt="ER-логическая"></a>
-  <a href="https://drive.google.com/file/d/1kTCTrVZfPFZeEL55aa7676PwvHYfzHUK/view"><img src="https://img.shields.io/badge/%D0%A0%D0%BE%D0%BB%D0%B8%D0%BA-Google%20Drive-22D3EE?style=for-the-badge&logo=googledrive&logoColor=white" alt="Ролик"></a>
-  <a href="sql/"><img src="https://img.shields.io/badge/SQL-5%20%D1%84%D0%B0%D0%B9%D0%BB%D0%BE%D0%B2-34D399?style=for-the-badge" alt="SQL"></a>
-</p>
-
-<p align="center">
-  <img src="https://img.shields.io/badge/-%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-e6edf7?style=flat-square" alt="Русский">
+<p align="left">
+  <a href="docs/report.pdf"><img src="https://img.shields.io/badge/Отчёт-PDF-C2410C?style=flat-square" alt="Отчёт PDF"></a>
+  <a href="diagrams/ER_логическая.png"><img src="https://img.shields.io/badge/ER--диаграммы-1D4E89?style=flat-square" alt="ER-диаграммы"></a>
+  <a href="https://drive.google.com/file/d/1kTCTrVZfPFZeEL55aa7676PwvHYfzHUK/view"><img src="https://img.shields.io/badge/Ролик-Google%20Drive-2F7A57?style=flat-square" alt="Ролик"></a>
+  <a href="sql/"><img src="https://img.shields.io/badge/SQL-5%20файлов-17140F?style=flat-square" alt="SQL"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/MIT-6B6153?style=flat-square" alt="MIT"></a>
   <img src="https://img.shields.io/badge/PostgreSQL-16-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL 16">
-  <img src="https://img.shields.io/badge/%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F-MIT-34D399?style=flat-square" alt="Лицензия MIT">
-  <img src="https://img.shields.io/github/actions/workflow/status/marinka-aa/mighty-mite-db-design/tests.yml?branch=main&style=flat-square&label=%D1%82%D0%B5%D1%81%D1%82%D1%8B" alt="CI">
-  <img src="https://img.shields.io/badge/tests-43%20passed-34D399?style=flat-square" alt="43 теста">
-  <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+">
-  <img src="https://img.shields.io/github/last-commit/marinka-aa/mighty-mite-db-design?style=flat-square&label=%D0%BF%D0%BE%D1%81%D0%BB%D0%B5%D0%B4%D0%BD%D0%B8%D0%B9%20%D0%BA%D0%BE%D0%BC%D0%BC%D0%B8%D1%82" alt="Last commit">
-  <img src="https://img.shields.io/github/stars/marinka-aa/mighty-mite-db-design?style=flat-square&logo=github" alt="Stars">
+  <img src="https://img.shields.io/github/actions/workflow/status/marinka-aa/mighty-mite-db-design/tests.yml?branch=main&style=flat-square&label=тесты" alt="CI">
 </p>
 
 ---
 
-## TL;DR
+## Ключевые числа
 
 | Показатель | Значение |
 |---|---|
@@ -37,6 +30,25 @@
 | CHECK-ограничений | **10** |
 | Индексов | **22** |
 | Аналитических запросов | **6** |
+
+---
+
+## Визуальная полоса
+
+<table>
+<tr>
+<td width="50%"><img src="assets/charts/01_остатки_готовой_продукции.png" alt="Остатки готовой продукции"><br><sub>Запрос 2: у модели 006 «Порше» остаток 0 — складских записей нет, но модель остаётся в отчёте.</sub></td>
+<td width="50%"><img src="assets/charts/02_остатки_материалов.png" alt="Остатки материалов"><br><sub>Запрос 1: 8 материалов, каждый в своей единице измерения — кг, шт, л.</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="assets/charts/03_динамика_частичной_отгрузки.png" alt="Динамика частичной отгрузки"><br><sub>Запрос 5: заказ №1 — две партии по 4, остаток по позиции 001 менялся 6 → 2.</sub></td>
+<td width="50%"><img src="assets/charts/04_план_выпуска.png" alt="План выпуска"><br><sub>Запрос 4: по модели 001 максимум 12 достигнут в две даты — 04.03 и 08.03.</sub></td>
+</tr>
+</table>
+
+<p align="left">
+  <img src="assets/pipeline.png" alt="Конвейер: заказ → производство → склад → отгрузка" width="100%">
+</p>
 
 ---
 
@@ -84,8 +96,6 @@ python tools/generate_schema.py   # schema.sql
 python tools/gen_mermaid.py       # diagrams/*.mmd
 ```
 
-<img src="assets/pipeline.png" alt="Конвейер: заказ → производство → склад → отгрузка" width="100%">
-
 **Стратегии `ON DELETE`:**
 
 | Стратегия | Где | Почему |
@@ -99,34 +109,6 @@ python tools/gen_mermaid.py       # diagrams/*.mmd
 `serial_number`). Подробно — в [`docs/design-decisions.md`](docs/design-decisions.md).
 
 ## Результаты
-
-### Остатки готовой продукции
-
-<img src="assets/charts/01_остатки_готовой_продукции.png" alt="Остатки готовой продукции по моделям" width="100%">
-
-Запрос 2: у модели **006 «Порше»** остаток **0** — складских записей
-нет, но модель остаётся в отчёте.
-
-### Остатки сырья и материалов
-
-<img src="assets/charts/02_остатки_материалов.png" alt="Остатки сырья и материалов" width="100%">
-
-Запрос 1: 8 материалов, каждый в своей единице измерения.
-
-### Динамика частичной отгрузки
-
-<img src="assets/charts/03_динамика_частичной_отгрузки.png" alt="Динамика частичной отгрузки" width="100%">
-
-Запрос 5: заказ №1, позиция 001 заказано 10, две партии по 4 — остаток
-менялся **6 → 2**; позиция 002 не отгружена.
-
-### План выпуска
-
-<img src="assets/charts/04_план_выпуска.png" alt="План выпуска за период" width="100%">
-
-Запрос 4: за 04.03–08.03.2024 по модели 001 — всего 42, максимум 12
-достигнут в две даты: 04.03 и 08.03. По модели 002 — 8, максимум 8
-(07.03).
 
 ### Шесть запросов
 
@@ -148,19 +130,14 @@ python tools/gen_mermaid.py       # diagrams/*.mmd
 
 <table>
 <tr>
-<td width="50%">
-<img src="diagrams/ER_концептуальная.png" alt="Концептуальная ER-диаграмма">
-<p align="center"><b>Концептуальная</b> — сущности и связи, без типов</p>
-</td>
-<td width="50%">
-<img src="diagrams/ER_логическая.png" alt="Логическая ER-диаграмма">
-<p align="center"><b>Логическая</b> — таблицы, столбцы, ключи</p>
-</td>
+<td width="50%"><img src="diagrams/ER_концептуальная.png" alt="Концептуальная ER-диаграмма"><br><sub><b>Концептуальная</b> — сущности и связи, без типов</sub></td>
+<td width="50%"><img src="diagrams/ER_логическая.png" alt="Логическая ER-диаграмма"><br><sub><b>Логическая</b> — таблицы, столбцы, ключи</sub></td>
 </tr>
 </table>
 
-Обе диаграммы сгенерированы из `model.json` (`tools/gen_mermaid.py`) и
-вставлены в пояснительную записку.
+Обе диаграммы сгенерированы из `model.json` (`tools/gen_mermaid.py` для
+`.mmd`, `tools/render_diagrams.py` для PNG) и вставлены в пояснительную
+записку.
 
 ---
 
@@ -216,9 +193,11 @@ psql -d postgres -f sql/04_справочники_и_целостность.sql
 mighty-mite-db-design/
 ├── model.json              ← источник правды по схеме (16 таблиц)
 ├── schema.sql              ← DDL: 16 таблиц, 17 FK, 10 CHECK, 22 индекса
+├── theme.py                ← общий модуль темы (палитра, шрифты, графики)
 ├── DESIGN.md               ← проектные решения (почему так)
 ├── DATA_MODEL.md           ← описание всех 16 таблиц
 ├── README.md / README.en.md
+├── pyproject.toml
 ├── .github/workflows/      ← CI: pytest на PostgreSQL 16
 ├── sql/
 │   ├── 01_диагностика.sql
@@ -234,7 +213,7 @@ mighty-mite-db-design/
 │   └── catalog.md
 ├── tests/                  ← pytest: модель ↔ DDL ↔ запросы ↔ ER
 ├── tools/                  ← генераторы из model.json
-└── assets/                 ← баннер, конвейер, графики
+└── assets/                 ← баннер, конвейер, графики, шрифты
 ```
 
 ## Ключевые решения
@@ -266,7 +245,7 @@ mighty-mite-db-design/
 
 ## Тесты
 
-43 теста (`pytest`) проверяют согласованность артефактов:
+47 тестов (`pytest`) проверяют согласованность артефактов:
 
 | Файл | Что проверяет |
 |---|---|
@@ -286,6 +265,8 @@ mighty-mite-db-design/
 - **Данные** — учебные, вымышленные; персональных данных нет.
 - **Схема** — переименована в нейтральное `mmm_production`; название
   учебной схемы в репозитории не используется.
+- **Шрифты** — Source Serif 4, Inter, JetBrains Mono под SIL OFL 1.1
+  (`assets/fonts/OFL-*.txt`).
 - **Код и документация** — [MIT](LICENSE), © 2026 Марина Александрова.
 
 ## О проекте
@@ -299,7 +280,7 @@ mighty-mite-db-design/
 | Марина Александрова | Таблицы и данные в PostgreSQL |
 | Лукьянов Санир | Бизнес-процесс, аналитика, видеоролик |
 
-<p align="center">
+<p align="left">
   <b>Автор:</b> Марина Александрова · <a href="https://github.com/marinka-aa">github.com/marinka-aa</a><br>
   <sub>Декабрь 2026 · учебный проект, не коммерческий продукт</sub>
 </p>

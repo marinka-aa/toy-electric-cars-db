@@ -5,6 +5,7 @@
 *.jpg binary
 *.pdf binary
 *.ttf binary
+*.otf binary
 *.woff binary
 
 *.mmd text eol=lf

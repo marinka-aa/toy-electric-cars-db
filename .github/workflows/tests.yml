@@ -54,7 +54,22 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install pytest psycopg2-binary
+          pip install pytest psycopg2-binary matplotlib pillow reportlab pymupdf
+
+      - name: Check that theme fonts are registered
+        run: |
+          python -c "
+          import theme as th
+          families = th.register_fonts()
+          print('matplotlib:', families)
+          assert families['serif'] == 'Source Serif 4', families
+          assert families['sans'] == 'Inter', families
+          assert families['mono'] == 'JetBrains Mono', families
+          pdf = th.register_pdf_fonts()
+          assert pdf['serif'] == 'SourceSerif4', pdf
+          assert pdf['mono'] == 'JetBrainsMono', pdf
+          print('reportlab:', pdf)
+          "
 
       - name: Check that schema.sql is up to date with model.json
         run: |
