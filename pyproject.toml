@@ -1,7 +1,7 @@
 [project]
 name = "mighty-mite-db-design"
 version = "1.0.0"
-description = "Database design for Mighty-Mite Motors: 16-table PostgreSQL schema, DDL generated from model.json, ER diagrams, analytical queries and tests"
+description = "Mighty-Mite Motors: 16-table PostgreSQL database design with DDL, ER diagrams, queries and tests"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11"

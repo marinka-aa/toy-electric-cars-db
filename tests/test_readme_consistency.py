@@ -79,11 +79,48 @@ def test_readme_mentions_course_and_team(name):
     if name == "README.md":
         assert "Проектирование баз данных" in content
         assert "учебн" in content.lower()
+        assert "втроём" in content
+        for member in ("Лилия", "Санир"):
+            assert member in content, f"{name}: нет участника {member}"
     else:
         assert "Database Design" in content
         assert "student project" in content.lower()
-    for member in ("Давлетова", "Александрова", "Лукьянов"):
-        assert member in content, f"{name}: нет участника {member}"
+        for member in ("Liliya", "Sanir"):
+            assert member in content, f"{name}: нет участника {member}"
+
+
+@pytest.mark.parametrize("name", README_FILES)
+def test_readme_fits_visual_limits(name):
+    """README укладывается в рамки VISUAL-SPEC §5: строки, H2, картинки, таблицы."""
+    content = read(name)
+    lines = content.splitlines()
+    assert len(lines) <= 130, f"{name}: {len(lines)} строк (лимит 130)"
+    h2 = re.findall(r"^## (.+)$", content, re.MULTILINE)
+    assert 5 <= len(h2) <= 7, f"{name}: {len(h2)} разделов H2 (нужно 5–7)"
+    images = [m for m in re.findall(r'<img\b[^>]*src="([^"]+)"', content)
+              if not m.startswith("http")]
+    assert 3 <= len(images) <= 4, f"{name}: {len(images)} картинок (нужно 3–4)"
+    table_lines = sum(1 for line in lines if line.strip().startswith("|"))
+    assert table_lines <= 15, f"{name}: {table_lines} строк таблиц (лимит 15)"
+
+
+def test_license_is_last_section():
+    """Лицензия — последний раздел README, после «О проекте»/«About»."""
+    for name in README_FILES:
+        content = read(name)
+        tail = content.rstrip().splitlines()[-1]
+        assert "MIT" in tail or "LICENSE" in tail, f"{name}: последняя строка не про лицензию"
+        about = content.rfind("## О проекте") if name == "README.md" else content.rfind("## About")
+        license_pos = content.rfind("License") if name == "README.en.md" else content.rfind("Лицензия")
+        assert about > 0 and license_pos > about, f"{name}: лицензия не в конце"
+
+
+def test_og_banner_is_first_image():
+    """Шапка: баннер идёт первым изображением после H1."""
+    for name in README_FILES:
+        content = read(name)
+        first_img = re.search(r'<img\b[^>]*src="([^"]+)"', content).group(1)
+        assert first_img == "assets/og-banner.png", f"{name}: первый img — {first_img}"
 
 
 def _internal_schema_marker() -> str:
