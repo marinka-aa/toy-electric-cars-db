@@ -74,5 +74,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: pytest-report
-          path: .pytest_cache/
+          path: |
+            .pytest_cache/v/cache/lastfailed
+            .pytest_cache/v/cache/nodeids
+          if-no-files-found: ignore
           retention-days: 7
