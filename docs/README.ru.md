@@ -5,12 +5,12 @@
 
 <p align="center">
   <br>
-  <img src="../assets/banner.ru.png" alt="Mighty-Mite Motors — проектирование базы данных" width="100%">
+  <img src="../assets/banner.png" alt="Toy Electric Cars — проектирование базы данных" width="100%">
 </p>
 
-<p align="center">
-  <strong>Одна производственная база для производителя детских электромобилей.</strong>
-</p>
+# Toy Electric Cars — проектирование базы данных
+
+**Одна производственная база для производителя детских электромобилей.**
 
 <p align="center">
   <img alt="PostgreSQL" src="https://img.shields.io/badge/%D0%B1%D0%B0%D0%B7%D0%B0-%D0%94%D0%B0%D0%BD%D0%BD%D1%8B%D0%B5-PostgreSQL%2016-4169e1?style=for-the-badge&logo=postgresql&logoColor=white">
@@ -48,7 +48,7 @@
 
 ## Что это
 
-**Mighty-Mite Motors** — проектирование базы данных PostgreSQL для производителя детских электромобилей. Схема покрывает всю производственную цепочку: от каталога моделей и сборочной линии до склада и частичных отгрузок. Проект учебный, делали втроём.
+**Toy Electric Cars** — проектирование базы данных PostgreSQL для производителя детских электромобилей. Схема покрывает всю производственную цепочку: от каталога моделей и сборочной линии до склада и частичных отгрузок. Проект учебный, делали втроём.
 
 Курс «Проектирование баз данных». Команда из трёх человек.
 
@@ -180,8 +180,8 @@ flowchart LR
 ## Как запустить
 
 ```bash
-git clone https://github.com/marinka-aa/mighty-mite-db-design.git
-cd mighty-mite-db-design
+git clone https://github.com/marinka-aa/toy-electric-cars-db.git
+cd toy-electric-cars-db
 
 psql -d postgres -f schema.sql          # применить DDL к чистой базе
 python -m pytest -v                     # тесты

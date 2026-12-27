@@ -5,7 +5,7 @@
 -- схемы соответствует требованиям к учебным данным, и печатает те же
 -- значения, что приведены в пояснительной записке.
 --
--- Схема: mmm_production (PostgreSQL 16)
+-- Схема: tec_production (PostgreSQL 16)
 -- Запуск: psql -d <db> -f sql/02_проверка_данных.sql
 -- =====================================================================
 
@@ -20,7 +20,7 @@
 --    Коды однозначны, ведущие нули сохранены.
 -- ---------------------------------------------------------------------
 SELECT model_code, model_name, category, price
-FROM mmm_production.model
+FROM tec_production.model
 ORDER BY model_code;
 
 
@@ -31,12 +31,12 @@ ORDER BY model_code;
 --    точку заказа.
 -- ---------------------------------------------------------------------
 SELECT material_code, material_name, unit, quantity_on_hand, reorder_point
-FROM mmm_production.material
+FROM tec_production.material
 ORDER BY material_code;
 
 SELECT m.model_code, mm.material_code, mm.usage_norm
-FROM mmm_production.model_material mm
-JOIN mmm_production.model m ON m.model_id = mm.model_id
+FROM tec_production.model_material mm
+JOIN tec_production.model m ON m.model_id = mm.model_id
 ORDER BY m.model_code, mm.material_code;
 
 
@@ -49,8 +49,8 @@ ORDER BY m.model_code, mm.material_code;
 -- ---------------------------------------------------------------------
 SELECT m.model_code, m.model_name,
        COUNT(u.unit_id) AS quantity_on_hand
-FROM mmm_production.model m
-LEFT JOIN mmm_production.finished_unit u
+FROM tec_production.model m
+LEFT JOIN tec_production.finished_unit u
        ON u.model_id = m.model_id
       AND u.status = 'in_stock'
 GROUP BY m.model_code, m.model_name
@@ -65,10 +65,10 @@ ORDER BY m.model_code;
 -- ---------------------------------------------------------------------
 SELECT o.order_id, o.order_date, r.name AS retailer,
        m.model_code, m.model_name, ol.quantity
-FROM mmm_production.sales_order o
-JOIN mmm_production.retailer r ON r.retailer_id = o.retailer_id
-JOIN mmm_production.order_line ol ON ol.order_id = o.order_id
-JOIN mmm_production.model m ON m.model_id = ol.model_id
+FROM tec_production.sales_order o
+JOIN tec_production.retailer r ON r.retailer_id = o.retailer_id
+JOIN tec_production.order_line ol ON ol.order_id = o.order_id
+JOIN tec_production.model m ON m.model_id = ol.model_id
 ORDER BY o.order_date, o.order_id, m.model_code;
 
 
@@ -90,8 +90,8 @@ SELECT m.model_code, m.model_name,
        p.plan_date,
        SUM(p.quantity) AS daily_total,
        COUNT(*)         AS lines_used
-FROM mmm_production.production_plan p
-JOIN mmm_production.model m ON m.model_id = p.model_id
+FROM tec_production.production_plan p
+JOIN tec_production.model m ON m.model_id = p.model_id
 WHERE p.plan_date BETWEEN DATE '2024-03-04' AND DATE '2024-03-08'
 GROUP BY m.model_code, m.model_name, p.plan_date
 ORDER BY m.model_code, p.plan_date;
@@ -99,7 +99,7 @@ ORDER BY m.model_code, p.plan_date;
 -- 5.2. Итог за период, максимальный дневной план и все даты максимума
 WITH daily_plan AS (
     SELECT model_id, plan_date, SUM(quantity) AS daily_quantity
-    FROM mmm_production.production_plan
+    FROM tec_production.production_plan
     WHERE plan_date BETWEEN DATE '2024-03-04' AND DATE '2024-03-08'
     GROUP BY model_id, plan_date
 ),
@@ -114,15 +114,15 @@ SELECT m.model_code, m.model_name,
        ARRAY_AGG(p.plan_date ORDER BY p.plan_date)
            FILTER (WHERE p.daily_quantity = p.max_daily_quantity) AS max_dates
 FROM plan_with_max p
-JOIN mmm_production.model m ON m.model_id = p.model_id
+JOIN tec_production.model m ON m.model_id = p.model_id
 GROUP BY m.model_code, m.model_name
 ORDER BY m.model_code;
 
 -- 5.3. Запись за пределами периода
 SELECT p.plan_date, m.model_code, l.name AS line_name, p.quantity
-FROM mmm_production.production_plan p
-JOIN mmm_production.model m ON m.model_id = p.model_id
-JOIN mmm_production.assembly_line l ON l.line_id = p.line_id
+FROM tec_production.production_plan p
+JOIN tec_production.model m ON m.model_id = p.model_id
+JOIN tec_production.assembly_line l ON l.line_id = p.line_id
 WHERE p.plan_date NOT BETWEEN DATE '2024-03-04' AND DATE '2024-03-08'
 ORDER BY p.plan_date;
 
@@ -142,19 +142,19 @@ SELECT o.order_id, o.order_date, r.name AS retailer,
        ol.quantity AS ordered,
        COALESCE(SUM(sl.quantity), 0) AS shipped,
        ol.quantity - COALESCE(SUM(sl.quantity), 0) AS remaining
-FROM mmm_production.sales_order o
-JOIN mmm_production.retailer r ON r.retailer_id = o.retailer_id
-JOIN mmm_production.order_line ol ON ol.order_id = o.order_id
-JOIN mmm_production.model m ON m.model_id = ol.model_id
-LEFT JOIN mmm_production.shipment_line sl ON sl.order_line_id = ol.order_line_id
+FROM tec_production.sales_order o
+JOIN tec_production.retailer r ON r.retailer_id = o.retailer_id
+JOIN tec_production.order_line ol ON ol.order_id = o.order_id
+JOIN tec_production.model m ON m.model_id = ol.model_id
+LEFT JOIN tec_production.shipment_line sl ON sl.order_line_id = ol.order_line_id
 WHERE o.order_id = 1
 GROUP BY o.order_id, o.order_date, r.name, m.model_code, m.model_name, ol.quantity
 ORDER BY m.model_code;
 
 SELECT s.shipment_id, s.order_id, s.shipment_date, s.shipment_number,
        sl.order_line_id, sl.quantity
-FROM mmm_production.shipment s
-LEFT JOIN mmm_production.shipment_line sl ON sl.shipment_id = s.shipment_id
+FROM tec_production.shipment s
+LEFT JOIN tec_production.shipment_line sl ON sl.shipment_id = s.shipment_id
 WHERE s.order_id = 1
 ORDER BY s.shipment_number, sl.order_line_id;
 
@@ -171,18 +171,18 @@ SELECT o.order_id, o.order_date, r.name AS retailer,
        ol.quantity AS ordered,
        COALESCE(SUM(sl.quantity), 0) AS shipped,
        ol.quantity - COALESCE(SUM(sl.quantity), 0) AS remaining
-FROM mmm_production.sales_order o
-JOIN mmm_production.retailer r ON r.retailer_id = o.retailer_id
-JOIN mmm_production.order_line ol ON ol.order_id = o.order_id
-JOIN mmm_production.model m ON m.model_id = ol.model_id
-LEFT JOIN mmm_production.shipment_line sl ON sl.order_line_id = ol.order_line_id
+FROM tec_production.sales_order o
+JOIN tec_production.retailer r ON r.retailer_id = o.retailer_id
+JOIN tec_production.order_line ol ON ol.order_id = o.order_id
+JOIN tec_production.model m ON m.model_id = ol.model_id
+LEFT JOIN tec_production.shipment_line sl ON sl.order_line_id = ol.order_line_id
 WHERE o.order_id = 4
 GROUP BY o.order_id, o.order_date, r.name, m.model_code, m.model_name, ol.quantity
 ORDER BY m.model_code;
 
 SELECT s.shipment_id, s.shipment_date, s.shipment_number,
        sl.order_line_id, sl.quantity
-FROM mmm_production.shipment s
-LEFT JOIN mmm_production.shipment_line sl ON sl.shipment_id = s.shipment_id
+FROM tec_production.shipment s
+LEFT JOIN tec_production.shipment_line sl ON sl.shipment_id = s.shipment_id
 WHERE s.order_id = 4
 ORDER BY s.shipment_number;

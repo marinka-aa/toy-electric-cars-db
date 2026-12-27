@@ -1,7 +1,7 @@
 {
-  "schema": "mmm_production",
+  "schema": "tec_production",
   "meta": {
-    "project": "Mighty-Mite Motors",
+    "project": "Toy Electric Cars",
     "subject": "База данных производства и продажи детских электромобилей",
     "dbms": "PostgreSQL 16",
     "source_of_truth": "Этот файл — единственный источник правды по схеме. DDL (schema.sql) и Mermaid-диаграммы (diagrams/*.mmd) генерируются из него скриптами tools/generate_schema.py и tools/gen_mermaid.py."

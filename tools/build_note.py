@@ -152,7 +152,7 @@ def add_page_background(canvas, doc) -> None:
     canvas.rect(0, 0, PAGE_W, PAGE_H, stroke=0, fill=1)
     canvas.setFillColor(INK_FAINT)
     canvas.setFont("JetBrainsMono", 7)
-    canvas.drawString(MARGIN, 10 * mm, "Mighty-Mite Motors · проектирование базы данных")
+    canvas.drawString(MARGIN, 10 * mm, "Toy Electric Cars · проектирование базы данных")
     canvas.drawRightString(PAGE_W - MARGIN, 10 * mm, f"{doc.page}")
     canvas.restoreState()
 
@@ -176,7 +176,7 @@ def build() -> str:
         OUT, pagesize=A4,
         leftMargin=MARGIN, rightMargin=MARGIN,
         topMargin=MARGIN, bottomMargin=MARGIN,
-        title="Mighty-Mite Motors — проектирование базы данных",
+        title="Toy Electric Cars — проектирование базы данных",
         author="Марина Александрова, Лилия Давлетова, Лукьянов Санир",
     )
     frame = Frame(MARGIN, MARGIN, PAGE_W - 2 * MARGIN, PAGE_H - 2 * MARGIN,
@@ -190,7 +190,7 @@ def build() -> str:
 
     # ---- титул ------------------------------------------------------
     story.append(para("ПОЯСНИТЕЛЬНАЯ ЗАПИСКА", st["eyebrow"]))
-    story.append(para("Mighty-Mite Motors", st["title"]))
+    story.append(para("Toy Electric Cars", st["title"]))
     story.append(para("Проектирование базы данных для производителя детских электромобилей",
                       st["subtitle"]))
     story.append(Spacer(1, 6 * mm))
@@ -226,14 +226,14 @@ def build() -> str:
         "с обеих сторон.", st["body"]))
     story.append(Image(os.path.join(ROOT, "diagrams", "ER_концептуальная.png"),
                        width=width, height=width * 0.90))
-    story.append(para("Рис. 1. Концептуальная модель данных Mighty-Mite Motors",
+    story.append(para("Рис. 1. Концептуальная модель данных Toy Electric Cars",
                       st["caption"]))
 
     story.append(para("1.2. Логическая модель", st["h2"]))
     story.append(para(
         "Логическая модель — реляционная схема: таблицы, атрибуты, первичные и "
         "внешние ключи. Все объекты в запросах указаны полным именем вида "
-        "<font name='JetBrainsMono'>mmm_production.таблица</font>.", st["body"]))
+        "<font name='JetBrainsMono'>tec_production.таблица</font>.", st["body"]))
     story.append(Image(os.path.join(ROOT, "diagrams", "ER_логическая.png"),
                        width=width, height=width * 0.90))
     story.append(para("Рис. 2. Логическая модель данных (таблицы, атрибуты, ключи)",
@@ -309,7 +309,7 @@ def build() -> str:
     # ---- 4. Запросы и результаты -----------------------------------
     story.append(para("4. Шесть SQL-запросов и их результаты", st["h1"]))
     story.append(para(
-        "Все запросы выполняются в схеме <font name='JetBrainsMono'>mmm_production</font>. "
+        "Все запросы выполняются в схеме <font name='JetBrainsMono'>tec_production</font>. "
         "Ниже приведены тексты запросов и полученные в этой схеме результаты.",
         st["body"]))
 

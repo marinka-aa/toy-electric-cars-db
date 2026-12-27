@@ -174,7 +174,7 @@ def render_schema(model: Dict[str, Any]) -> str:
 
     out: List[str] = []
     out.append("-- " + "=" * 74)
-    out.append(f"-- {schema} — схема базы данных Mighty-Mite Motors")
+    out.append(f"-- {schema} — схема базы данных Toy Electric Cars")
     out.append("-- " + "-" * 74)
     out.append(f"-- Предметная область : {meta.get('subject', '')}")
     out.append(f"-- СУБД               : {meta.get('dbms', '')}")

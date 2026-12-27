@@ -127,12 +127,12 @@ def build() -> str:
     # ---- левая половина: текст ------------------------------------
     fig.text(0.055, 0.80, "ПРОЕКТИРОВАНИЕ БАЗЫ ДАННЫХ",
              color=th.ACCENT, fontsize=9.5, family=th.SANS, fontweight="bold")
-    fig.text(0.052, 0.56, "Mighty-Mite\nMotors",
+    fig.text(0.052, 0.56, "Toy Electric\nCars",
              color=th.INK, fontsize=30, family=th.SERIF, fontweight="bold",
              linespacing=1.05, va="center")
     fig.text(0.055, 0.40, "16 таблиц · 68 столбцов · 6 запросов",
              color=th.INK_SOFT, fontsize=11.5, family=th.MONO)
-    fig.text(0.055, 0.345, "PostgreSQL 16 · схема mmm_production",
+    fig.text(0.055, 0.345, "PostgreSQL 16 · схема tec_production",
              color=th.INK_FAINT, fontsize=10, family=th.MONO)
 
     fig.add_artist(plt.Line2D([0.055, 0.30], [0.29, 0.29],

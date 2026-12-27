@@ -17,7 +17,7 @@ README_FILES = ("README.md", "docs/README.ru.md")
 #: Баннеры: основной и русский.
 BANNERS = {
     "README.md": "assets/banner.png",
-    "docs/README.ru.md": "../assets/banner.ru.png",
+    "docs/README.ru.md": "../assets/banner.png",
 }
 
 
@@ -163,7 +163,7 @@ def _internal_schema_marker() -> str:
 
 
 def test_no_internal_schema_name_in_readmes():
-    """В README не должно быть названия учебной схемы — только mmm_production."""
+    """В README не должно быть названия учебной схемы — только tec_production."""
     marker = _internal_schema_marker()
     for name in README_FILES:
         assert marker not in read(name), f"{name}: утечка внутреннего имени схемы"

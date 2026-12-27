@@ -5,12 +5,12 @@
 
 <p align="center">
   <br>
-  <img src="./assets/banner.png" alt="Mighty-Mite Motors — PostgreSQL database design" width="100%">
+  <img src="./assets/banner.png" alt="Toy Electric Cars — PostgreSQL database design" width="100%">
 </p>
 
-<p align="center">
-  <strong>One production database for a toy electric car manufacturer.</strong>
-</p>
+# Toy Electric Cars — Database Design
+
+**One production database for a toy electric car manufacturer.**
 
 <p align="center">
   <img alt="PostgreSQL" src="https://img.shields.io/badge/database-PostgreSQL%2016-4169e1?style=for-the-badge&logo=postgresql&logoColor=white">
@@ -48,7 +48,7 @@
 
 ## What it is
 
-**Mighty-Mite Motors** is a PostgreSQL database design for a manufacturer of toy electric cars. It models the whole production chain — from the model catalogue and the assembly line to the warehouse and partial shipments — as one schema that three people designed together.
+**Toy Electric Cars** is a PostgreSQL database design for a manufacturer of toy electric cars. It models the whole production chain — from the model catalogue and the assembly line to the warehouse and partial shipments — as one schema that three people designed together.
 
 Course "Database Design", a team of three.
 
@@ -180,8 +180,8 @@ Query 5 is the interesting one. Order №1 asked for 10 units of model 001; they
 ## Running it
 
 ```bash
-git clone https://github.com/marinka-aa/mighty-mite-db-design.git
-cd mighty-mite-db-design
+git clone https://github.com/marinka-aa/toy-electric-cars-db.git
+cd toy-electric-cars-db
 
 psql -d postgres -f schema.sql          # apply the DDL to an empty database
 python -m pytest -v                     # tests

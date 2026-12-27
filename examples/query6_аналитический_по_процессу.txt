@@ -11,12 +11,12 @@ WITH balances AS (
     SELECT
         ol.order_line_id,
         ol.quantity - COALESCE(SUM(sl.quantity), 0) AS remaining
-    FROM mmm_production.sales_order o
-    JOIN mmm_production.retailer r
+    FROM tec_production.sales_order o
+    JOIN tec_production.retailer r
         ON r.retailer_id = o.retailer_id
-    JOIN mmm_production.order_line ol
+    JOIN tec_production.order_line ol
         ON ol.order_id = o.order_id
-    LEFT JOIN mmm_production.shipment_line sl
+    LEFT JOIN tec_production.shipment_line sl
         ON sl.order_line_id = ol.order_line_id
     WHERE r.name = 'Демо магазин МММ'
     GROUP BY ol.order_line_id, ol.quantity
@@ -36,4 +36,4 @@ pending_positions | pending_units
 (1 строк)
 
 --------------------------------------------------------------------------
-Вывод снят из рабочей схемы команды на PostgreSQL 16.15 и зафиксирован при подготовке пояснительной записки. Схема в репозитории называется mmm_production — это переименование той же схемы, структура и данные не менялись. Примеры пересобираются командой `python tools/render_examples.py`.
+Вывод снят из рабочей схемы команды на PostgreSQL 16.15 и зафиксирован при подготовке пояснительной записки. Схема в репозитории называется tec_production — это переименование той же схемы, структура и данные не менялись. Примеры пересобираются командой `python tools/render_examples.py`.

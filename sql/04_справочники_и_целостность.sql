@@ -8,7 +8,7 @@
 --
 -- Все проверки — SELECT, ничего не меняется.
 --
--- Схема: mmm_production (PostgreSQL 16)
+-- Схема: tec_production (PostgreSQL 16)
 -- Запуск: psql -d <db> -f sql/04_справочники_и_целостность.sql
 -- =====================================================================
 
@@ -19,12 +19,12 @@
 -- Справочники отделены от операционных таблиц: их строки не меняются
 -- по ходу работы, а на них ссылаются транзакционные данные.
 -- ---------------------------------------------------------------------
-SELECT 'retailer' AS dictionary, count(*) AS rows FROM mmm_production.retailer
-UNION ALL SELECT 'model', count(*) FROM mmm_production.model
-UNION ALL SELECT 'material', count(*) FROM mmm_production.material
-UNION ALL SELECT 'assembly_line', count(*) FROM mmm_production.assembly_line
-UNION ALL SELECT 'issue_type', count(*) FROM mmm_production.issue_type
-UNION ALL SELECT 'model_material (норма расхода)', count(*) FROM mmm_production.model_material
+SELECT 'retailer' AS dictionary, count(*) AS rows FROM tec_production.retailer
+UNION ALL SELECT 'model', count(*) FROM tec_production.model
+UNION ALL SELECT 'material', count(*) FROM tec_production.material
+UNION ALL SELECT 'assembly_line', count(*) FROM tec_production.assembly_line
+UNION ALL SELECT 'issue_type', count(*) FROM tec_production.issue_type
+UNION ALL SELECT 'model_material (норма расхода)', count(*) FROM tec_production.model_material
 ORDER BY dictionary;
 
 
@@ -36,7 +36,7 @@ ORDER BY dictionary;
 -- неисправностей посчитать нельзя.
 -- ---------------------------------------------------------------------
 SELECT issue_type_id, code, name
-FROM mmm_production.issue_type
+FROM tec_production.issue_type
 ORDER BY issue_type_id;
 
 
@@ -49,9 +49,9 @@ ORDER BY issue_type_id;
 -- ---------------------------------------------------------------------
 SELECT m.model_code, m.model_name, mt.material_code, mt.material_name,
        mt.unit, mm.usage_norm
-FROM mmm_production.model_material mm
-JOIN mmm_production.model m ON m.model_id = mm.model_id
-JOIN mmm_production.material mt ON mt.material_id = mm.material_id
+FROM tec_production.model_material mm
+JOIN tec_production.model m ON m.model_id = mm.model_id
+JOIN tec_production.material mt ON mt.material_id = mm.material_id
 ORDER BY m.model_code, mt.material_code;
 
 
@@ -66,9 +66,9 @@ ORDER BY m.model_code, mt.material_code;
 -- ---------------------------------------------------------------------
 SELECT s.shipment_id, s.order_id AS shipment_order,
        ol.order_line_id, ol.order_id AS line_order
-FROM mmm_production.shipment_line sl
-JOIN mmm_production.shipment s ON s.shipment_id = sl.shipment_id
-JOIN mmm_production.order_line ol ON ol.order_line_id = sl.order_line_id
+FROM tec_production.shipment_line sl
+JOIN tec_production.shipment s ON s.shipment_id = sl.shipment_id
+JOIN tec_production.order_line ol ON ol.order_line_id = sl.order_line_id
 WHERE s.order_id <> ol.order_id;
 
 
@@ -83,8 +83,8 @@ WHERE s.order_id <> ol.order_id;
 SELECT ol.order_line_id, ol.quantity AS ordered,
        COALESCE(SUM(sl.quantity), 0) AS shipped,
        ol.quantity - COALESCE(SUM(sl.quantity), 0) AS remaining
-FROM mmm_production.order_line ol
-LEFT JOIN mmm_production.shipment_line sl
+FROM tec_production.order_line ol
+LEFT JOIN tec_production.shipment_line sl
        ON sl.order_line_id = ol.order_line_id
 GROUP BY ol.order_line_id, ol.quantity
 HAVING COALESCE(SUM(sl.quantity), 0) > ol.quantity;
@@ -98,7 +98,7 @@ HAVING COALESCE(SUM(sl.quantity), 0) > ol.quantity;
 -- Ожидаемый результат: пусто.
 -- ---------------------------------------------------------------------
 SELECT unit_id, model_id, status, shipment_line_id
-FROM mmm_production.finished_unit
+FROM tec_production.finished_unit
 WHERE (status = 'shipped' AND shipment_line_id IS NULL)
    OR (status = 'in_stock' AND shipment_line_id IS NOT NULL);
 
@@ -110,8 +110,8 @@ WHERE (status = 'shipped' AND shipment_line_id IS NULL)
 -- Ожидаемый результат: пусто.
 -- ---------------------------------------------------------------------
 SELECT s.shipment_id, s.order_id, s.shipment_date, s.shipment_number
-FROM mmm_production.shipment s
-LEFT JOIN mmm_production.shipment_line sl
+FROM tec_production.shipment s
+LEFT JOIN tec_production.shipment_line sl
        ON sl.shipment_id = s.shipment_id
 GROUP BY s.shipment_id, s.order_id, s.shipment_date, s.shipment_number
 HAVING count(sl.shipment_line_id) = 0;
@@ -125,23 +125,23 @@ HAVING count(sl.shipment_line_id) = 0;
 -- Ожидаемый результат: во всех строках orphan_fk = 0.
 -- ---------------------------------------------------------------------
 SELECT 'finished_unit -> model' AS relation, count(*) AS orphan_fk
-FROM mmm_production.finished_unit u
-LEFT JOIN mmm_production.model m ON m.model_id = u.model_id
+FROM tec_production.finished_unit u
+LEFT JOIN tec_production.model m ON m.model_id = u.model_id
 WHERE m.model_id IS NULL
 UNION ALL
 SELECT 'finished_unit -> shipment_line', count(*)
-FROM mmm_production.finished_unit u
-LEFT JOIN mmm_production.shipment_line sl ON sl.shipment_line_id = u.shipment_line_id
+FROM tec_production.finished_unit u
+LEFT JOIN tec_production.shipment_line sl ON sl.shipment_line_id = u.shipment_line_id
 WHERE u.shipment_line_id IS NOT NULL AND sl.shipment_line_id IS NULL
 UNION ALL
 SELECT 'shipment_line -> order_line', count(*)
-FROM mmm_production.shipment_line sl
-LEFT JOIN mmm_production.order_line ol ON ol.order_line_id = sl.order_line_id
+FROM tec_production.shipment_line sl
+LEFT JOIN tec_production.order_line ol ON ol.order_line_id = sl.order_line_id
 WHERE ol.order_line_id IS NULL
 UNION ALL
 SELECT 'product_issue -> issue_type', count(*)
-FROM mmm_production.product_issue pi
-LEFT JOIN mmm_production.issue_type it ON it.issue_type_id = pi.issue_type_id
+FROM tec_production.product_issue pi
+LEFT JOIN tec_production.issue_type it ON it.issue_type_id = pi.issue_type_id
 WHERE it.issue_type_id IS NULL
 ORDER BY relation;
 
@@ -154,8 +154,8 @@ ORDER BY relation;
 -- Ожидаемый результат: 006 «Porsche».
 -- ---------------------------------------------------------------------
 SELECT m.model_code, m.model_name, count(u.unit_id) AS quantity_on_hand
-FROM mmm_production.model m
-LEFT JOIN mmm_production.finished_unit u
+FROM tec_production.model m
+LEFT JOIN tec_production.finished_unit u
        ON u.model_id = m.model_id
       AND u.status = 'in_stock'
 GROUP BY m.model_code, m.model_name

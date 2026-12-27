@@ -12,7 +12,7 @@
     set PGPASSWORD=postgres
     set PGDATABASE=postgres
     python tools/check_model.py
-    python tools/check_model.py --schema mmm_production
+    python tools/check_model.py --schema tec_production
 """
 from __future__ import annotations
 

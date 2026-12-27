@@ -113,7 +113,7 @@ def build() -> str:
             ha="left", va="center", family=th.MONO,
             fontsize=8.0, color=th.INK_SOFT)
     ax.text(97.5, 10.0,
-            "одна схема mmm_production · 16 таблиц",
+            "одна схема tec_production · 16 таблиц",
             ha="right", va="center", family=th.MONO,
             fontsize=8.0, color=th.INK_FAINT)
 

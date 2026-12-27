@@ -294,7 +294,7 @@ def render(model: Dict[str, Any], *, logical: bool, out_name: str) -> str:
              fontsize=9, color=th.INK_SOFT)
 
     fig.text(0.012, 0.008,
-             "источник: model.json · PostgreSQL 16 · схема mmm_production",
+             "источник: model.json · PostgreSQL 16 · схема tec_production",
              ha="left", va="bottom", family=th.MONO,
              fontsize=7.2, color=th.INK_FAINT)
 

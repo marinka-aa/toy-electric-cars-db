@@ -12,7 +12,7 @@
     pytest tests/test_ddl_applies.py
 
 Схема из schema.sql подставляется под временное имя, поэтому рабочая
-схема mmm_production не затрагивается.
+схема tec_production не затрагивается.
 """
 from __future__ import annotations
 

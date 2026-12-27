@@ -1,5 +1,5 @@
 {
-  "source": "Вывод снят из рабочей схемы команды на PostgreSQL 16.15 и зафиксирован при подготовке пояснительной записки. Схема в репозитории называется mmm_production — это переименование той же схемы, структура и данные не менялись. Примеры пересобираются командой `python tools/render_examples.py`.",
+  "source": "Вывод снят из рабочей схемы команды на PostgreSQL 16.15 и зафиксирован при подготовке пояснительной записки. Схема в репозитории называется tec_production — это переименование той же схемы, структура и данные не менялись. Примеры пересобираются командой `python tools/render_examples.py`.",
   "queries": [
     {
       "id": "query1",
@@ -7,7 +7,7 @@
       "title": "Запрос 1. Остатки материалов",
       "question": "Сколько сырья и материалов лежит на складе, в каких единицах измерения и хватает ли его до точки заказа?",
       "meaning": "Остаток по каждому материалу в его собственной единице измерения (кг, шт, л). Сравнение с reorder_point даёт материалы, которые пора заказывать.",
-      "sql": "SELECT\n    material_code,\n    material_name,\n    quantity_on_hand,\n    unit\nFROM mmm_production.material\nORDER BY material_code;",
+      "sql": "SELECT\n    material_code,\n    material_name,\n    quantity_on_hand,\n    unit\nFROM tec_production.material\nORDER BY material_code;",
       "headers": ["material_code", "material_name", "quantity_on_hand", "unit"],
       "rows": [
         ["M01", "Пластик ABS чёрный", "120.0", "кг"],
@@ -26,7 +26,7 @@
       "title": "Запрос 2. Остатки готовой продукции",
       "question": "Сколько готовых изделий каждой модели сейчас на складе?",
       "meaning": "LEFT JOIN + COUNT(u.unit_id) дают остаток 0 для модели, по которой складских записей нет (006 «Porsche»), а не пропадают из отчёта. Считаются только изделия в статусе in_stock.",
-      "sql": "SELECT\n    m.model_code,\n    m.model_name,\n    COUNT(u.unit_id) AS quantity_on_hand\nFROM mmm_production.model m\nLEFT JOIN mmm_production.finished_unit u\n       ON u.model_id = m.model_id\n      AND u.status = 'in_stock'\nGROUP BY m.model_id, m.model_code, m.model_name\nORDER BY m.model_code;",
+      "sql": "SELECT\n    m.model_code,\n    m.model_name,\n    COUNT(u.unit_id) AS quantity_on_hand\nFROM tec_production.model m\nLEFT JOIN tec_production.finished_unit u\n       ON u.model_id = m.model_id\n      AND u.status = 'in_stock'\nGROUP BY m.model_id, m.model_code, m.model_name\nORDER BY m.model_code;",
       "headers": ["model_code", "model_name", "quantity_on_hand"],
       "rows": [
         ["001", "Вездеход", "2"],
@@ -43,7 +43,7 @@
       "title": "Запрос 3. Заказы по моделям за выбранный день",
       "question": "Сколько единиц каждой модели заказали за конкретный день?",
       "meaning": "Агрегат заказов за дату без привязки к конкретному покупателю. За 11.03.2024 заказали 13 «Вездеходов» и 4 «Полноприводных внедорожника».",
-      "sql": "SELECT\n    m.model_code,\n    m.model_name,\n    SUM(ol.quantity) AS ordered_quantity\nFROM mmm_production.sales_order o\nJOIN mmm_production.order_line ol ON ol.order_id = o.order_id\nJOIN mmm_production.model m ON m.model_id = ol.model_id\nWHERE o.order_date = DATE '2024-03-11'\nGROUP BY m.model_id, m.model_code, m.model_name\nORDER BY m.model_code;",
+      "sql": "SELECT\n    m.model_code,\n    m.model_name,\n    SUM(ol.quantity) AS ordered_quantity\nFROM tec_production.sales_order o\nJOIN tec_production.order_line ol ON ol.order_id = o.order_id\nJOIN tec_production.model m ON m.model_id = ol.model_id\nWHERE o.order_date = DATE '2024-03-11'\nGROUP BY m.model_id, m.model_code, m.model_name\nORDER BY m.model_code;",
       "headers": ["model_code", "model_name", "ordered_quantity"],
       "rows": [
         ["001", "Вездеход", "13"],
@@ -56,7 +56,7 @@
       "title": "Запрос 4. План выпуска за период 10.03–13.03.2024",
       "question": "Сколько изделий запланировано выпустить за период, каков максимальный дневной план и в какие даты он достигается?",
       "meaning": "Дневной план модели = выпуск этой модели на ВСЕХ сборочных линиях: сначала суммируется количество по линиям внутри дня, затем считается максимум по итогам. max_dates собирает все даты, где максимум достигнут. Период — тот, что показан в ролике.",
-      "sql": "WITH daily_plan AS (\n    SELECT\n        model_id,\n        plan_date,\n        SUM(quantity) AS daily_quantity\n    FROM mmm_production.production_plan\n    WHERE plan_date BETWEEN DATE '2024-03-10' AND DATE '2024-03-13'\n    GROUP BY model_id, plan_date\n),\nplan_with_max AS (\n    SELECT\n        model_id,\n        plan_date,\n        daily_quantity,\n        MAX(daily_quantity) OVER (PARTITION BY model_id) AS max_daily_quantity\n    FROM daily_plan\n)\nSELECT\n    m.model_code,\n    m.model_name,\n    SUM(p.daily_quantity)                                     AS total_quantity,\n    MAX(p.max_daily_quantity)                                 AS max_daily_quantity,\n    ARRAY_AGG(p.plan_date ORDER BY p.plan_date)\n        FILTER (WHERE p.daily_quantity = p.max_daily_quantity) AS max_dates\nFROM plan_with_max p\nJOIN mmm_production.model m ON m.model_id = p.model_id\nGROUP BY m.model_code, m.model_name\nORDER BY m.model_code;",
+      "sql": "WITH daily_plan AS (\n    SELECT\n        model_id,\n        plan_date,\n        SUM(quantity) AS daily_quantity\n    FROM tec_production.production_plan\n    WHERE plan_date BETWEEN DATE '2024-03-10' AND DATE '2024-03-13'\n    GROUP BY model_id, plan_date\n),\nplan_with_max AS (\n    SELECT\n        model_id,\n        plan_date,\n        daily_quantity,\n        MAX(daily_quantity) OVER (PARTITION BY model_id) AS max_daily_quantity\n    FROM daily_plan\n)\nSELECT\n    m.model_code,\n    m.model_name,\n    SUM(p.daily_quantity)                                     AS total_quantity,\n    MAX(p.max_daily_quantity)                                 AS max_daily_quantity,\n    ARRAY_AGG(p.plan_date ORDER BY p.plan_date)\n        FILTER (WHERE p.daily_quantity = p.max_daily_quantity) AS max_dates\nFROM plan_with_max p\nJOIN tec_production.model m ON m.model_id = p.model_id\nGROUP BY m.model_code, m.model_name\nORDER BY m.model_code;",
       "headers": ["model_code", "model_name", "total_quantity", "max_daily_quantity", "max_dates"],
       "rows": [
         ["006", "Порше", "5", "5", "[2024-03-11]"]
@@ -68,7 +68,7 @@
       "title": "Запрос 5. Динамика частичной отгрузки по заказу №1",
       "question": "Как менялся остаток к отгрузке по каждой позиции заказа по мере того, как фиксировались партии?",
       "meaning": "total_shipped — нарастающий итог по партиям, remaining_quantity — что осталось к отгрузке. По позиции 001 остаток менялся 6 → 2; позиция 002 не отгружена вовсе.",
-      "sql": "WITH shipment_history AS (\n    SELECT\n        ol.order_line_id,\n        ol.model_id,\n        ol.quantity                   AS ordered_quantity,\n        s.shipment_date,\n        s.shipment_number,\n        COALESCE(sl.quantity, 0)     AS shipped_quantity,\n        SUM(COALESCE(sl.quantity, 0)) OVER (\n            PARTITION BY ol.order_line_id\n            ORDER BY s.shipment_date, s.shipment_number\n            ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW\n        ) AS total_shipped\n    FROM mmm_production.order_line ol\n    LEFT JOIN mmm_production.shipment_line sl\n           ON sl.order_line_id = ol.order_line_id\n    LEFT JOIN mmm_production.shipment s\n           ON s.shipment_id = sl.shipment_id\n    WHERE ol.order_id = 1\n)\nSELECT\n    m.model_code,\n    m.model_name,\n    h.ordered_quantity,\n    h.shipment_date,\n    h.shipment_number,\n    h.shipped_quantity,\n    h.total_shipped,\n    h.ordered_quantity - h.total_shipped AS remaining_quantity\nFROM shipment_history h\nJOIN mmm_production.model m ON m.model_id = h.model_id\nORDER BY h.order_line_id, h.shipment_date, h.shipment_number;",
+      "sql": "WITH shipment_history AS (\n    SELECT\n        ol.order_line_id,\n        ol.model_id,\n        ol.quantity                   AS ordered_quantity,\n        s.shipment_date,\n        s.shipment_number,\n        COALESCE(sl.quantity, 0)     AS shipped_quantity,\n        SUM(COALESCE(sl.quantity, 0)) OVER (\n            PARTITION BY ol.order_line_id\n            ORDER BY s.shipment_date, s.shipment_number\n            ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW\n        ) AS total_shipped\n    FROM tec_production.order_line ol\n    LEFT JOIN tec_production.shipment_line sl\n           ON sl.order_line_id = ol.order_line_id\n    LEFT JOIN tec_production.shipment s\n           ON s.shipment_id = sl.shipment_id\n    WHERE ol.order_id = 1\n)\nSELECT\n    m.model_code,\n    m.model_name,\n    h.ordered_quantity,\n    h.shipment_date,\n    h.shipment_number,\n    h.shipped_quantity,\n    h.total_shipped,\n    h.ordered_quantity - h.total_shipped AS remaining_quantity\nFROM shipment_history h\nJOIN tec_production.model m ON m.model_id = h.model_id\nORDER BY h.order_line_id, h.shipment_date, h.shipment_number;",
       "headers": ["model_code", "model_name", "ordered_quantity", "shipment_date", "shipment_number", "shipped_quantity", "total_shipped", "remaining_quantity"],
       "rows": [
         ["001", "Вездеход", "10", "2024-03-13", "1", "4", "4", "6"],
@@ -82,7 +82,7 @@
       "title": "Запрос 6. Аналитический запрос по бизнес-процессу",
       "question": "По скольким позициям заказа ещё ожидается отгрузка и сколько всего единиц осталось отгрузить?",
       "meaning": "Считаются только позиции с положительным остатком (remaining > 0), поэтому уже закрытые позиции в счёт не попадают. Выполнен по демонстрационному заказу торгового предприятия «Демо магазин МММ».",
-      "sql": "WITH balances AS (\n    SELECT\n        ol.order_line_id,\n        ol.quantity - COALESCE(SUM(sl.quantity), 0) AS remaining\n    FROM mmm_production.sales_order o\n    JOIN mmm_production.retailer r\n        ON r.retailer_id = o.retailer_id\n    JOIN mmm_production.order_line ol\n        ON ol.order_id = o.order_id\n    LEFT JOIN mmm_production.shipment_line sl\n        ON sl.order_line_id = ol.order_line_id\n    WHERE r.name = 'Демо магазин МММ'\n    GROUP BY ol.order_line_id, ol.quantity\n)\nSELECT\n    COUNT(*)                    AS pending_positions,\n    COALESCE(SUM(remaining), 0) AS pending_units\nFROM balances\nWHERE remaining > 0;",
+      "sql": "WITH balances AS (\n    SELECT\n        ol.order_line_id,\n        ol.quantity - COALESCE(SUM(sl.quantity), 0) AS remaining\n    FROM tec_production.sales_order o\n    JOIN tec_production.retailer r\n        ON r.retailer_id = o.retailer_id\n    JOIN tec_production.order_line ol\n        ON ol.order_id = o.order_id\n    LEFT JOIN tec_production.shipment_line sl\n        ON sl.order_line_id = ol.order_line_id\n    WHERE r.name = 'Демо магазин МММ'\n    GROUP BY ol.order_line_id, ol.quantity\n)\nSELECT\n    COUNT(*)                    AS pending_positions,\n    COALESCE(SUM(remaining), 0) AS pending_units\nFROM balances\nWHERE remaining > 0;",
       "headers": ["pending_positions", "pending_units"],
       "rows": [
         ["2", "2"]
@@ -94,7 +94,7 @@
       "title": "Запрос 4 (дополнение). План выпуска за полный период 04.03–08.03.2024",
       "question": "Тот же расчёт плана выпуска, но за полный период планирования.",
       "meaning": "Период удовлетворяет всем требованиям к плану выпуска: две даты с одинаковым максимальным планом (04.03 и 08.03 по 12 шт.), дни с меньшим планом, вторая модель в периоде. В ролике этот вариант не показывался — он в пояснительной записке (раздел 4.6).",
-      "sql": "WITH daily_plan AS (\n    SELECT\n        model_id,\n        plan_date,\n        SUM(quantity) AS daily_quantity\n    FROM mmm_production.production_plan\n    WHERE plan_date BETWEEN DATE '2024-03-04' AND DATE '2024-03-08'\n    GROUP BY model_id, plan_date\n),\nplan_with_max AS (\n    SELECT\n        model_id,\n        plan_date,\n        daily_quantity,\n        MAX(daily_quantity) OVER (PARTITION BY model_id) AS max_daily_quantity\n    FROM daily_plan\n)\nSELECT\n    m.model_code,\n    m.model_name,\n    SUM(p.daily_quantity)                                     AS total_quantity,\n    MAX(p.max_daily_quantity)                                 AS max_daily_quantity,\n    ARRAY_AGG(p.plan_date ORDER BY p.plan_date)\n        FILTER (WHERE p.daily_quantity = p.max_daily_quantity) AS max_dates\nFROM plan_with_max p\nJOIN mmm_production.model m ON m.model_id = p.model_id\nGROUP BY m.model_code, m.model_name\nORDER BY m.model_code;",
+      "sql": "WITH daily_plan AS (\n    SELECT\n        model_id,\n        plan_date,\n        SUM(quantity) AS daily_quantity\n    FROM tec_production.production_plan\n    WHERE plan_date BETWEEN DATE '2024-03-04' AND DATE '2024-03-08'\n    GROUP BY model_id, plan_date\n),\nplan_with_max AS (\n    SELECT\n        model_id,\n        plan_date,\n        daily_quantity,\n        MAX(daily_quantity) OVER (PARTITION BY model_id) AS max_daily_quantity\n    FROM daily_plan\n)\nSELECT\n    m.model_code,\n    m.model_name,\n    SUM(p.daily_quantity)                                     AS total_quantity,\n    MAX(p.max_daily_quantity)                                 AS max_daily_quantity,\n    ARRAY_AGG(p.plan_date ORDER BY p.plan_date)\n        FILTER (WHERE p.daily_quantity = p.max_daily_quantity) AS max_dates\nFROM plan_with_max p\nJOIN tec_production.model m ON m.model_id = p.model_id\nGROUP BY m.model_code, m.model_name\nORDER BY m.model_code;",
       "headers": ["model_code", "model_name", "total_quantity", "max_daily_quantity", "max_dates"],
       "rows": [
         ["001", "Вездеход", "42", "12", "[2024-03-04, 2024-03-08]"],

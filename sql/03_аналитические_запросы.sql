@@ -8,7 +8,7 @@
 --   Вопрос           — что запрос отвечает на;
 --   Что означает     — как читать результат.
 --
--- Схема: mmm_production (PostgreSQL 16)
+-- Схема: tec_production (PostgreSQL 16)
 -- Запуск: psql -d <db> -f sql/03_аналитические_запросы.sql
 --
 -- Реальный вывод каждого запроса лежит рядом в examples/:
@@ -39,7 +39,7 @@ SELECT
     material_name,
     quantity_on_hand,
     unit
-FROM mmm_production.material
+FROM tec_production.material
 ORDER BY material_code;
 
 
@@ -59,8 +59,8 @@ SELECT
     m.model_code,
     m.model_name,
     COUNT(u.unit_id) AS quantity_on_hand
-FROM mmm_production.model m
-LEFT JOIN mmm_production.finished_unit u
+FROM tec_production.model m
+LEFT JOIN tec_production.finished_unit u
        ON u.model_id = m.model_id
       AND u.status = 'in_stock'
 GROUP BY m.model_id, m.model_code, m.model_name
@@ -82,9 +82,9 @@ SELECT
     m.model_code,
     m.model_name,
     SUM(ol.quantity) AS ordered_quantity
-FROM mmm_production.sales_order o
-JOIN mmm_production.order_line ol ON ol.order_id = o.order_id
-JOIN mmm_production.model m ON m.model_id = ol.model_id
+FROM tec_production.sales_order o
+JOIN tec_production.order_line ol ON ol.order_id = o.order_id
+JOIN tec_production.model m ON m.model_id = ol.model_id
 WHERE o.order_date = DATE '2024-03-11'
 GROUP BY m.model_id, m.model_code, m.model_name
 ORDER BY m.model_code;
@@ -112,7 +112,7 @@ WITH daily_plan AS (
         model_id,
         plan_date,
         SUM(quantity) AS daily_quantity
-    FROM mmm_production.production_plan
+    FROM tec_production.production_plan
     WHERE plan_date BETWEEN DATE '2024-03-10' AND DATE '2024-03-13'
     GROUP BY model_id, plan_date
 ),
@@ -132,7 +132,7 @@ SELECT
     ARRAY_AGG(p.plan_date ORDER BY p.plan_date)
         FILTER (WHERE p.daily_quantity = p.max_daily_quantity) AS max_dates
 FROM plan_with_max p
-JOIN mmm_production.model m ON m.model_id = p.model_id
+JOIN tec_production.model m ON m.model_id = p.model_id
 GROUP BY m.model_code, m.model_name
 ORDER BY m.model_code;
 
@@ -164,10 +164,10 @@ WITH shipment_history AS (
             ORDER BY s.shipment_date, s.shipment_number
             ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
         ) AS total_shipped
-    FROM mmm_production.order_line ol
-    LEFT JOIN mmm_production.shipment_line sl
+    FROM tec_production.order_line ol
+    LEFT JOIN tec_production.shipment_line sl
            ON sl.order_line_id = ol.order_line_id
-    LEFT JOIN mmm_production.shipment s
+    LEFT JOIN tec_production.shipment s
            ON s.shipment_id = sl.shipment_id
     WHERE ol.order_id = 1
 )
@@ -181,7 +181,7 @@ SELECT
     h.total_shipped,
     h.ordered_quantity - h.total_shipped AS remaining_quantity
 FROM shipment_history h
-JOIN mmm_production.model m ON m.model_id = h.model_id
+JOIN tec_production.model m ON m.model_id = h.model_id
 ORDER BY h.order_line_id, h.shipment_date, h.shipment_number;
 
 
@@ -203,12 +203,12 @@ WITH balances AS (
     SELECT
         ol.order_line_id,
         ol.quantity - COALESCE(SUM(sl.quantity), 0) AS remaining
-    FROM mmm_production.sales_order o
-    JOIN mmm_production.retailer r
+    FROM tec_production.sales_order o
+    JOIN tec_production.retailer r
         ON r.retailer_id = o.retailer_id
-    JOIN mmm_production.order_line ol
+    JOIN tec_production.order_line ol
         ON ol.order_id = o.order_id
-    LEFT JOIN mmm_production.shipment_line sl
+    LEFT JOIN tec_production.shipment_line sl
         ON sl.order_line_id = ol.order_line_id
     WHERE r.name = 'Демо магазин МММ'
     GROUP BY ol.order_line_id, ol.quantity
@@ -237,7 +237,7 @@ WITH daily_plan AS (
         model_id,
         plan_date,
         SUM(quantity) AS daily_quantity
-    FROM mmm_production.production_plan
+    FROM tec_production.production_plan
     WHERE plan_date BETWEEN DATE '2024-03-04' AND DATE '2024-03-08'
     GROUP BY model_id, plan_date
 ),
@@ -257,6 +257,6 @@ SELECT
     ARRAY_AGG(p.plan_date ORDER BY p.plan_date)
         FILTER (WHERE p.daily_quantity = p.max_daily_quantity) AS max_dates
 FROM plan_with_max p
-JOIN mmm_production.model m ON m.model_id = p.model_id
+JOIN tec_production.model m ON m.model_id = p.model_id
 GROUP BY m.model_code, m.model_name
 ORDER BY m.model_code;

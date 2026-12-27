@@ -11,8 +11,8 @@ SELECT
     m.model_code,
     m.model_name,
     COUNT(u.unit_id) AS quantity_on_hand
-FROM mmm_production.model m
-LEFT JOIN mmm_production.finished_unit u
+FROM tec_production.model m
+LEFT JOIN tec_production.finished_unit u
        ON u.model_id = m.model_id
       AND u.status = 'in_stock'
 GROUP BY m.model_id, m.model_code, m.model_name
@@ -32,4 +32,4 @@ model_code | model_name                 | quantity_on_hand
 (6 строк)
 
 --------------------------------------------------------------------------
-Вывод снят из рабочей схемы команды на PostgreSQL 16.15 и зафиксирован при подготовке пояснительной записки. Схема в репозитории называется mmm_production — это переименование той же схемы, структура и данные не менялись. Примеры пересобираются командой `python tools/render_examples.py`.
+Вывод снят из рабочей схемы команды на PostgreSQL 16.15 и зафиксирован при подготовке пояснительной записки. Схема в репозитории называется tec_production — это переименование той же схемы, структура и данные не менялись. Примеры пересобираются командой `python tools/render_examples.py`.
