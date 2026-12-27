@@ -10,12 +10,24 @@ import pytest
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
-README_FILES = ("README.md", "README.en.md")
+#: Английский README — основной, русский лежит в docs/ (как в остальных
+#: репозиториях портфолио).
+README_FILES = ("README.md", "docs/README.ru.md")
+
+#: Баннеры: основной и русский.
+BANNERS = {
+    "README.md": "assets/banner.png",
+    "docs/README.ru.md": "../assets/banner.ru.png",
+}
 
 
 def read(name: str) -> str:
     with open(os.path.join(ROOT, name), encoding="utf-8") as f:
         return f.read()
+
+
+def is_russian(name: str) -> bool:
+    return name.endswith(".ru.md")
 
 
 @pytest.fixture(scope="session")
@@ -32,24 +44,24 @@ def stats(model):
 
 @pytest.mark.parametrize("name", README_FILES)
 def test_readme_numbers_match_model(name, stats):
+    """Числа в плашке README совпадают с model.json."""
     content = read(name)
     expected = {
         "tables": stats["tables"],
         "columns": stats["columns"],
         "fks": stats["fks"],
-        "checks": stats["checks"],
         "indexes": stats["indexes"],
     }
     labels = {
-        "tables": r"Таблиц|Tables",
-        "columns": r"Столбцов|Columns",
-        "fks": r"Внешних ключей|Foreign keys",
-        "checks": r"CHECK-ограничений|CHECK constraints",
-        "indexes": r"Индексов|Indexes",
+        "tables": r"таблиц|tables",
+        "columns": r"столбцов|columns",
+        "fks": r"внешних ключей|foreign keys",
+        "indexes": r"индексов|индекса|indexes",
     }
     for key, label in labels.items():
-        pattern = rf"(?:{label})\s*\|\s*\*\*(\d+)\*\*"
-        match = re.search(pattern, content)
+        # Плашка: <strong>16</strong><br>tables
+        pattern = rf"<strong>(\d+)</strong><br>\s*(?:{label})"
+        match = re.search(pattern, content, re.IGNORECASE)
         assert match, f"{name}: не найден показатель {key}"
         assert int(match.group(1)) == expected[key], (
             f"{name}: {key} = {match.group(1)}, а модель даёт {expected[key]}"
@@ -58,7 +70,9 @@ def test_readme_numbers_match_model(name, stats):
 
 @pytest.mark.parametrize("name", README_FILES)
 def test_readme_links_exist(name):
+    """Все локальные ссылки README ведут в существующие файлы."""
     content = read(name)
+    base = os.path.dirname(os.path.join(ROOT, name))
     links = re.findall(r"\]\(([^)]+)\)", content)
     links += re.findall(r'href="([^"]+)"', content)
     broken = []
@@ -68,59 +82,76 @@ def test_readme_links_exist(name):
         target = link.split("#")[0]
         if not target:
             continue
-        if not os.path.exists(os.path.join(ROOT, target)):
+        if not os.path.exists(os.path.normpath(os.path.join(base, target))):
             broken.append(target)
     assert not broken, f"{name}: битые ссылки: {sorted(set(broken))}"
 
 
 @pytest.mark.parametrize("name", README_FILES)
 def test_readme_mentions_course_and_team(name):
+    """README честно называет учебный характер и состав команды."""
     content = read(name)
-    if name == "README.md":
+    if is_russian(name):
         assert "Проектирование баз данных" in content
         assert "учебн" in content.lower()
         assert "втроём" in content
         for member in ("Лилия", "Санир"):
             assert member in content, f"{name}: нет участника {member}"
     else:
-        assert "Database Design" in content
-        assert "student project" in content.lower()
-        for member in ("Liliya", "Sanir"):
+        assert "Database Design" in content or "database design" in content
+        assert "course project" in content.lower()
+        for member in ("Liya", "Sanir"):
             assert member in content, f"{name}: нет участника {member}"
 
 
 @pytest.mark.parametrize("name", README_FILES)
 def test_readme_fits_visual_limits(name):
-    """README укладывается в рамки VISUAL-SPEC §5: строки, H2, картинки, таблицы."""
+    """README укладывается в рамки VISUAL-SPEC: H2, картинки, таблицы.
+
+    Формат — витрина в стиле KroJIak: тёмный баннер, галерея реальных
+    скриншотов, таблицы-возможности. Поэтому лимиты мягче прежних.
+    """
     content = read(name)
     lines = content.splitlines()
-    assert len(lines) <= 130, f"{name}: {len(lines)} строк (лимит 130)"
+    assert len(lines) <= 210, f"{name}: {len(lines)} строк (лимит 210)"
     h2 = re.findall(r"^## (.+)$", content, re.MULTILINE)
-    assert 5 <= len(h2) <= 7, f"{name}: {len(h2)} разделов H2 (нужно 5–7)"
+    assert 6 <= len(h2) <= 8, f"{name}: {len(h2)} разделов H2 (нужно 6–8)"
     images = [m for m in re.findall(r'<img\b[^>]*src="([^"]+)"', content)
               if not m.startswith("http")]
-    assert 3 <= len(images) <= 4, f"{name}: {len(images)} картинок (нужно 3–4)"
+    assert 5 <= len(images) <= 10, f"{name}: {len(images)} картинок (нужно 5–10)"
     table_lines = sum(1 for line in lines if line.strip().startswith("|"))
-    assert table_lines <= 15, f"{name}: {table_lines} строк таблиц (лимит 15)"
+    assert table_lines <= 20, f"{name}: {table_lines} строк таблиц (лимит 20)"
 
 
 def test_license_is_last_section():
-    """Лицензия — последний раздел README, после «О проекте»/«About»."""
+    """Лицензия — последняя строка README, после «О проекте»/«Context»."""
     for name in README_FILES:
         content = read(name)
         tail = content.rstrip().splitlines()[-1]
         assert "MIT" in tail or "LICENSE" in tail, f"{name}: последняя строка не про лицензию"
-        about = content.rfind("## О проекте") if name == "README.md" else content.rfind("## About")
-        license_pos = content.rfind("License") if name == "README.en.md" else content.rfind("Лицензия")
-        assert about > 0 and license_pos > about, f"{name}: лицензия не в конце"
+        about = content.rfind("## О проекте") if is_russian(name) else content.rfind("## Context")
+        if about < 0 and is_russian(name):
+            about = content.rfind("## Контекст")
+        assert about > 0, f"{name}: нет раздела о проекте"
+        assert content.rfind("MIT") > about, f"{name}: лицензия не в конце"
 
 
-def test_og_banner_is_first_image():
-    """Шапка: баннер идёт первым изображением после H1."""
-    for name in README_FILES:
-        content = read(name)
-        first_img = re.search(r'<img\b[^>]*src="([^"]+)"', content).group(1)
-        assert first_img == "assets/og-banner.png", f"{name}: первый img — {first_img}"
+@pytest.mark.parametrize("name", README_FILES)
+def test_banner_is_first_local_image(name):
+    """Шапка: баннер — первое локальное изображение README."""
+    content = read(name)
+    images = re.findall(r'<img\b[^>]*src="([^"]+)"', content)
+    local = [src for src in images if not src.startswith("http")]
+    assert local, f"{name}: нет локальных изображений"
+    first = local[0].lstrip("./")
+    assert first == BANNERS[name].lstrip("./"), f"{name}: первый локальный img — {local[0]}"
+
+
+@pytest.mark.parametrize("name", README_FILES)
+def test_language_switcher_present(name):
+    """В README есть переключатель языков."""
+    content = read(name)
+    assert "googletranslate" in content, f"{name}: нет переключателя языков"
 
 
 def _internal_schema_marker() -> str:

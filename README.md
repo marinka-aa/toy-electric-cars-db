@@ -1,97 +1,203 @@
-<!-- Mighty-Mite Motors: 16-table PostgreSQL database design with DDL, ER diagrams, queries and tests -->
-# Mighty-Mite Motors — проектирование базы данных
-
-16 таблиц, 68 столбцов и 6 аналитических запросов для производителя детских электромобилей: от каталога моделей до частичных отгрузок.
-
-<p align="left">
-  <img src="assets/og-banner.png" alt="Mighty-Mite Motors — проектирование базы данных" width="100%">
+<p align="right">
+  <img alt="English" src="https://img.shields.io/badge/English-111111?style=for-the-badge&logo=googletranslate&logoColor=white">
+  <a href="./docs/README.ru.md"><img alt="Русский" src="https://img.shields.io/badge/%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-c2410c?style=for-the-badge&logo=googletranslate&logoColor=white"></a>
 </p>
 
-<p align="left">
-  <a href="docs/report.pdf"><img src="https://img.shields.io/badge/Отчёт-PDF-C2410C?style=flat-square" alt="Отчёт PDF"></a>
-  <a href="diagrams/"><img src="https://img.shields.io/badge/ER--диаграммы-1D4E89?style=flat-square" alt="ER-диаграммы"></a>
-  <a href="https://drive.google.com/file/d/1kTCTrVZfPFZeEL55aa7676PwvHYfzHUK/view"><img src="https://img.shields.io/badge/Ролик-Google%20Drive-2F7A57?style=flat-square" alt="Ролик"></a>
-  <a href="sql/"><img src="https://img.shields.io/badge/SQL-5%20файлов-17140F?style=flat-square" alt="SQL"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/MIT-6B6153?style=flat-square" alt="MIT"></a>
-  <a href=".github/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/marinka-aa/mighty-mite-db-design/tests.yml?branch=main&style=flat-square&label=%D1%82%D0%B5%D1%81%D1%82%D1%8B" alt="CI"></a>
+<p align="center">
+  <br>
+  <img src="./assets/banner.png" alt="Mighty-Mite Motors — PostgreSQL database design" width="100%">
 </p>
 
-**Оглавление:** [Что сделано](#что-сделано) · [Главное](#главное) · [Как это сделано](#как-это-сделано) · [Что нашла](#что-нашла) · [Как запустить](#как-запустить) · [FAQ](#faq) · [О проекте](#о-проекте)
-
----
-
-## Что сделано
-
-- Спроектировала схему в 3НФ: каталог, заказы, производство, склад, отгрузки, обслуживание — 16 таблиц.
-- Описала модель в `model.json`; из него генерируются `schema.sql` и ER-диаграммы.
-- Написала 6 аналитических запросов и сняла их реальный вывод в `examples/`.
-- Собрала 51 тест: модель ↔ DDL ↔ запросы ↔ ER-диаграммы ↔ README.
-- Оформила пояснительную записку (`docs/report.pdf`) и видеоролик с демонстрацией процесса.
-
-| Что | Сколько |
-|---|---|
-| Таблиц | **16** |
-| Столбцов | **68** |
-| Внешних ключей | **17** |
-| CHECK-ограничений | **10** |
-| Индексов | **22** |
-
-## Главное
-
-<p align="left">
-  <img src="assets/pipeline.png" alt="Конвейер: заказ → производство → склад → отгрузка" width="100%">
+<p align="center">
+  <strong>One production database for a toy electric car manufacturer.</strong>
 </p>
 
-Заказ проходит путь от продаж через производство и склад к отгрузке. Пока системы изолированы, он теряется на стыке «производство → склад» — это и есть место, где нужна одна база. Схема сводит все пять подсистем в одну и связывает их общими ключами `model_id`, `order_id`, `unit_id`.
+<p align="center">
+  <img alt="PostgreSQL" src="https://img.shields.io/badge/database-PostgreSQL%2016-4169e1?style=for-the-badge&logo=postgresql&logoColor=white">
+  <img alt="Python" src="https://img.shields.io/badge/tooling-Python%203.11%2B-3776ab?style=for-the-badge&logo=python&logoColor=white">
+  <img alt="Mermaid" src="https://img.shields.io/badge/diagrams-Mermaid-8b5cf6?style=for-the-badge&logo=mermaid&logoColor=white">
+  <img alt="pytest" src="https://img.shields.io/badge/tests-pytest-2f7a57?style=for-the-badge&logo=pytest&logoColor=white">
+  <img alt="Course project" src="https://img.shields.io/badge/project-course%20project-111111?style=for-the-badge">
+  <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-16a34a?style=for-the-badge">
+</p>
+
+<p align="center">
+  <a href="#what-it-is">What it is</a> ·
+  <a href="#gallery">Gallery</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#queries">Queries</a> ·
+  <a href="#running-it">Running it</a> ·
+  <a href="#context">Context</a>
+</p>
+
+> [!NOTE]
+> Course project on database design. The data is synthetic and invented; the schema, the DDL and the queries are real and are checked by tests.
+
+<div align="center">
+<table align="center">
+  <tr>
+    <td align="center"><strong>16</strong><br>tables</td>
+    <td align="center"><strong>68</strong><br>columns</td>
+    <td align="center"><strong>17</strong><br>foreign keys</td>
+    <td align="center"><strong>22</strong><br>indexes</td>
+    <td align="center"><strong>6</strong><br>analytical queries</td>
+  </tr>
+</table>
+</div>
+
+## What it is
+
+**Mighty-Mite Motors** is a PostgreSQL database design for a manufacturer of toy electric cars. It models the whole production chain — from the model catalogue and the assembly line to the warehouse and partial shipments — as one schema that three people designed together.
+
+Course "Database Design", a team of three.
+
+The design covers the whole path:
+
+- **Catalogue** → `model`, `material`, `model_material` — the production model as a set of child electric cars, each with its own serial number and assembly route.
+- **Sales** → `retailer`, `sales_order`, `order_line` — orders split into a header and lines, so one order can hold several models in different quantities.
+- **Production** → `assembly_line`, `production_plan`, `prototype` — a plan per model, a route per prototype, and the assembly steps themselves.
+- **Warehouse** → `finished_unit`, `material` — a finished child car either sits on the shelf (`in_stock`) or has already been shipped.
+- **Shipments** → `shipment`, `shipment_line` — shipments go out in batches, and one order line can travel across several of them.
+- **Service and issues** → `product_issue`, `issue_type`, `test` — what breaks, on which serial number, and what the manual says to do.
+
+One source of truth drives the whole thing. `model.json` describes tables, columns, types, keys, `CHECK` constraints and indexes; `schema.sql` and both ER diagrams are generated from it by `tools/generate_schema.py` and `tools/gen_mermaid.py`. Nobody edits DDL by hand: a change made in one place would drift away from the diagrams and the tests, and this way they agree by construction.
+
+## Gallery
+
+<p align="center"><sub>Schema and pipeline</sub></p>
 
 <table>
-<tr>
-<td width="50%"><img src="assets/charts/03_динамика_частичной_отгрузки.png" alt="Динамика частичной отгрузки"><br><sub>Запрос 5: заказ №1 — две партии по 4, остаток по позиции 001 менялся 6 → 2.</sub></td>
-<td width="50%"><img src="diagrams/ER_логическая.png" alt="Логическая ER-диаграмма"><br><sub>Логическая модель: 16 таблиц, ключи и связи.</sub></td>
-</tr>
+  <tr>
+    <td colspan="2">
+      <img src="./assets/pipeline.png" alt="Order to production to warehouse to shipment pipeline" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">The pipeline: sales → production → warehouse → shipment, joined by model_id, order_id and unit_id</td>
+  </tr>
+  <tr>
+    <td>
+      <img src="./diagrams/ER_логическая.png" alt="Logical ER diagram" width="100%">
+    </td>
+    <td>
+      <img src="./diagrams/ER_концептуальная.png" alt="Conceptual ER diagram" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td align="center">Logical model: 16 tables, keys and relations</td>
+    <td align="center">Conceptual model: entities and their relationships</td>
+  </tr>
 </table>
 
-## Как это сделано
+<p align="center"><sub>Analytical queries</sub></p>
 
-`model.json` — источник правды. В нём описаны таблицы, столбцы, типы, ключи, `CHECK`-ограничения и индексы; `schema.sql` и обе ER-диаграммы собираются из него скриптами. Я не правлю DDL руками: правка в одном месте разъезжается с диаграммами и тестами, а так они совпадают по построению.
+<table>
+  <tr>
+    <td>
+      <img src="./assets/charts/01_остатки_готовой_продукции.png" alt="Finished product stock" width="100%">
+    </td>
+    <td>
+      <img src="./assets/charts/02_остатки_материалов.png" alt="Material stock" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td align="center">Query 2: finished product by model</td>
+    <td align="center">Query 1: material stock against reorder point</td>
+  </tr>
+  <tr>
+    <td>
+      <img src="./assets/charts/03_динамика_частичной_отгрузки.png" alt="Partial shipment dynamics" width="100%">
+    </td>
+    <td>
+      <img src="./assets/charts/04_план_выпуска.png" alt="Production plan" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td align="center">Query 5: partial shipment dynamics</td>
+    <td align="center">Query 4: daily production plan</td>
+  </tr>
+</table>
 
-Заказ разбит на шапку и позиции, отгрузка идёт партиями — одна позиция может уехать несколькими партиями. Связь «позиция ↔ отгрузка» многие-ко-многим через `shipment_line` и есть то место, где типовая нормализация спотыкается: одна партия содержит несколько позиций, одна позиция уходит в нескольких партиях. Отсюда же нарастающий итог отгрузок в запросе 5.
+## Features
 
-`ON DELETE` у всех 17 внешних ключей задан явно. `CASCADE` — там, где строка не существует без родителя (позиции заказа, строки отгрузки, нормы расхода). `RESTRICT` — для справочников и фактов: нельзя удалить модель, на которую ссылаются заказы. `SET NULL` — один, у `finished_unit → shipment_line`: изделие может вернуться на склад.
+<table>
+  <tr>
+    <td width="33%"><strong>Catalogue</strong><br>Production model, child car serial numbers, assembly route, materials and their quantities per model.</td>
+    <td width="33%"><strong>Orders</strong><br>Header and lines, retailer, status and order date. Lines carry the model, the quantity and the price.</td>
+    <td width="33%"><strong>Production</strong><br>Plan per model per date, prototype routes, assembly lines with their own duration and capacity.</td>
+  </tr>
+  <tr>
+    <td width="33%"><strong>Warehouse</strong><br>Finished units with status <code>in_stock</code> or <code>shipped</code>, material balances and reorder points.</td>
+    <td width="33%"><strong>Shipments</strong><br>Shipment header plus lines: one shipment carries several order lines, one order line can ship across several batches.</td>
+    <td width="33%"><strong>Service</strong><br>Product issues by serial number, issue types, and the test procedure each type requires.</td>
+  </tr>
+  <tr>
+    <td width="33%"><strong>3NF</strong><br>No repeating groups, no derived attributes, every non-key attribute depends on the whole key.</td>
+    <td width="33%"><strong>Explicit referential actions</strong><br>All 17 foreign keys state <code>ON DELETE</code>: CASCADE where a row cannot exist without its parent, RESTRICT for reference data, SET NULL in one place.</td>
+    <td width="33%"><strong>Indexes</strong><br>One on every foreign key — PostgreSQL does not create them itself — plus composite and report indexes on top.</td>
+  </tr>
+</table>
 
-Индексы стоят на каждом внешнем ключе, потому что PostgreSQL сам их не создаёт — без этого каждый `JOIN` идёт sequential scan. Сверх этого — составной `(model_id, status)` под отчёт об остатках и индексы по полям запросов (`order_date`, `plan_date`).
+## Architecture
 
-## Что нашла
-
-- У модели **006 «Порше»** нет складских записей — остаток **0**, но модель остаётся в отчёте: `LEFT JOIN` + `COUNT(u.unit_id)`.
-- По модели **001** максимум дневного плана **12** достигнут в две даты — 04.03 и 08.03: суммирую по линиям внутри дня, потом ищу максимум.
-- Заказ №1: позиция 001 заказана 10, отгружена двумя партиями по 4 — остаток менялся **6 → 2**, позиция 002 не отгружена вовсе.
-- За 11.03.2024 заказали 13 «Вездеходов» и 4 внедорожника — агрегат по моделям без привязки к покупателю.
-- По демо-заказу отгрузка ждёт **2 позиции и 2 изделия** — это и есть ответ аналитического запроса.
-
-## Как запустить
-
-```bash
-psql -d postgres -f schema.sql          # применить DDL к чистой базе
-python -m pytest -v                     # тесты (интеграционные пропускаются без PostgreSQL)
-python tools/check_model.py             # сверить model.json с живой базой
-python tools/generate_schema.py         # пересобрать schema.sql из model.json
+```mermaid
+flowchart LR
+  M["model.json<br/>source of truth"] --> S["schema.sql"]
+  M --> D["diagrams/*.mmd"]
+  M --> Q["sql/03_аналитические_запросы.sql"]
+  S --> E["examples/*.txt<br/>recorded output"]
+  Q --> E
+  M --> T["tests"]
+  S --> T
+  D --> T
 ```
 
-## FAQ
+| Layer | Where it lives |
+|-------|----------------|
+| Source of truth | `model.json` — tables, columns, keys, checks, indexes |
+| DDL | `schema.sql` — generated by `tools/generate_schema.py` |
+| Diagrams | `diagrams/*.mmd` → `.png`, generated by `tools/gen_mermaid.py` |
+| Analytical SQL | `sql/03_аналитические_запросы.sql` — six queries |
+| Recorded output | `examples/*.txt` — real output, committed for comparison |
+| Checks | `tests/` — 51 tests over model, DDL, queries, diagrams and README |
 
-**Зачем папка `tools/`, если схема уже лежит в `schema.sql`?** `schema.sql` — производный артефакт, его собирает `generate_schema.py` из `model.json`. Без `tools/` схему пришлось бы править руками в трёх местах — DDL, диаграммах и тестах.
+The schema applies cleanly to PostgreSQL 16 and the queries were run against it; their actual output is committed next to the SQL, so the numbers in this repository can be checked rather than believed.
 
-**Как проверить, что ER-диаграммы соответствуют схеме?** `pytest tests/test_er_diagrams_match_model.py` пересобирает `.mmd` из `model.json` и сверяет байты с закоммиченными.
+## Queries
 
-**Можно ли запустить тесты без PostgreSQL?** Да: 47 тестов работают по тексту `schema.sql` и `model.json`; интеграционные (`test_ddl_applies.py`) пропускаются, если сервер недоступен.
+| # | Question | What it answers |
+|---|----------|----------------|
+| 1 | Material stock | Which materials are below the reorder point |
+| 2 | Finished product stock | How many finished cars of each model are on the shelf |
+| 3 | Orders by model | Which models were ordered, in what quantity, to which retailer |
+| 4 | Production plan | The daily plan per model, including the full period |
+| 5 | Partial shipment dynamics | How the remaining quantity of an order line changed over time |
+| 6 | Process analytics | Which step of the process the current order is waiting for |
 
-**Почему у составного ключа `model_material` нет суррогатного?** Пара `(model_id, material_id)` и есть сущность связи: две строки с одной парой — ошибка, а не разные факты. Составной ключ одновременно даёт индекс по `model_id`.
+Query 5 is the interesting one. Order №1 asked for 10 units of model 001; they left in two batches of 4, so the remaining quantity went **6 → 2**. That number comes out of a window function over the shipment history joined to the order lines — the point where a many-to-many relation has to be handled properly.
 
-**Что было самым сложным?** Договориться, что такое «отгрузка»: партия заказа или строка по модели. Пришлось разделить `shipment` и `shipment_line`, и только после этого сошлась динамика остатка.
+## Running it
 
-## О проекте
+```bash
+git clone https://github.com/marinka-aa/mighty-mite-db-design.git
+cd mighty-mite-db-design
 
-Проект учебный, выполнен в рамках курса «Проектирование баз данных». Делали втроём: Лилия отвечала за проектирование базы и ER-диаграммы, я — за таблицы и данные в PostgreSQL, Санир — за бизнес-процесс, аналитику и видеоролик. Данные учебные и вымышленные, а индексы обоснованы запросами, но на больших объёмах не измерялись. Подробности: [проектные решения](docs/design-decisions.md) · [описание модели данных](docs/data-model.md) · [предметная область](docs/catalog.md) · [пояснительная записка](docs/report.pdf) · [схема](schema.sql) · [ER-диаграммы](diagrams/)
+psql -d postgres -f schema.sql          # apply the DDL to an empty database
+python -m pytest -v                     # tests
+python tools/generate_schema.py         # rebuild schema.sql from model.json
+python tools/gen_mermaid.py             # rebuild the ER diagrams
+python tools/check_model.py             # compare model.json with a live database
+```
 
-Лицензия: [MIT](LICENSE) · © 2026 Марина Александрова
+The integration tests need a PostgreSQL server and are skipped when none is reachable; the other tests run against the committed `model.json` and `schema.sql`.
+
+## Context
+
+Course project on database design, done as a team of three: Liya took the database design and the ER diagrams, I did the tables and the data in PostgreSQL, and Sanir did the business process, the analytics and the demo video. The data is invented and the indexes are argued from the queries — they were never measured on production volumes, and the notes say so.
+
+Details: [data model](docs/data-model.md) · [design decisions](docs/design-decisions.md) ·
+[subject area](docs/catalog.md) · [explanatory note](docs/report.pdf) ·
+[schema](schema.sql) · [diagrams](diagrams/)
+
+MIT © 2026 Marina Aleksandrova
